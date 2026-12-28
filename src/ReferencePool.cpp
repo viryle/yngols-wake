@@ -44,6 +44,13 @@ namespace YngolsWake
             ref->SetActivationBlocked(true);
         }
 
+        // Immediately sync loaded 3D and Havok collision to the seabed position
+        // so PlaceObjectAtMe never leaves the mesh floating at the player's position.
+        if (ref->Is3DLoaded()) {
+            ref->Update3DPosition(true);
+            ref->MoveHavok(false);
+        }
+
         return ref->GetHandle();
     }
 

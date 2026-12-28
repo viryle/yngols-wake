@@ -165,15 +165,15 @@ namespace YngolsWake
             }
         }
 
-        // 2. Populate up to 3 new tiles per tick within spawnRadius (prevents frame hitching)
+        // 2. Populate at most 1 new tile per tick within spawnRadius (prevents frame hitching)
         const std::int32_t centerTX = static_cast<std::int32_t>(std::floor(playerPos.x / tileSize));
         const std::int32_t centerTY = static_cast<std::int32_t>(std::floor(playerPos.y / tileSize));
         const std::int32_t radiusTiles = static_cast<std::int32_t>(std::ceil(cfg.spawnRadius / tileSize));
         const float spawnSq = cfg.spawnRadius * cfg.spawnRadius;
 
         int spawnedTilesThisTick = 0;
-        for (std::int32_t dy = -radiusTiles; dy <= radiusTiles && spawnedTilesThisTick < 3; ++dy) {
-            for (std::int32_t dx = -radiusTiles; dx <= radiusTiles && spawnedTilesThisTick < 3; ++dx) {
+        for (std::int32_t dy = -radiusTiles; dy <= radiusTiles && spawnedTilesThisTick < 1; ++dy) {
+            for (std::int32_t dx = -radiusTiles; dx <= radiusTiles && spawnedTilesThisTick < 1; ++dx) {
                 const TileKey key{ a_worldId, centerTX + dx, centerTY + dy };
                 if (_floraTiles.contains(key)) {
                     continue;

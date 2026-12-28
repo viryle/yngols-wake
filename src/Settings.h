@@ -41,8 +41,8 @@ namespace YngolsWake
         int fishPerSchoolMax = 12;
         float fishSpawnRadius = 2200.0f;
         float fishDespawnRadius = 3200.0f;
-        float fishScatterRadius = 280.0f;
-        float fishSwimSpeed = 145.0f;
+        float fishScatterRadius = 200.0f;
+        float fishSwimSpeed = 130.0f;
         float fishYawOffsetDeg = 0.0f;
 
         static Settings& GetSingleton();

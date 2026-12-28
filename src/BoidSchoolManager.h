@@ -53,5 +53,6 @@ namespace YngolsWake
 
         std::vector<FishSchool> _schools;
         std::uint64_t _spawnCounter = 1;
+        std::size_t _havokSyncCursor = 0;
     };
 }

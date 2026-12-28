@@ -305,7 +305,7 @@ namespace YngolsWake
                     steer.z -= (f.pos.z - school.maxZ) * 6.5f;
                 }
 
-                // 6. Player scatter impulse
+                // 6. Player scatter impulse (lively but still catchable if you chase)
                 float speedCap = maxSpeed;
                 const RE::NiPoint3 away{
                     f.pos.x - playerCenter.x,
@@ -316,11 +316,11 @@ namespace YngolsWake
                 if (pDistSq > 0.01f && pDistSq < scatterSq) {
                     const float pDist = std::sqrt(pDistSq);
                     const float urgency = 1.0f - (pDist / scatterRadius);
-                    const float fleeForce = urgency * 950.0f;
+                    const float fleeForce = urgency * 420.0f;
                     steer.x += (away.x / pDist) * fleeForce;
                     steer.y += (away.y / pDist) * fleeForce;
-                    steer.z += (away.z / pDist) * fleeForce * 0.45f;
-                    speedCap = maxSpeed * 2.4f;
+                    steer.z += (away.z / pDist) * fleeForce * 0.35f;
+                    speedCap = maxSpeed * 1.45f;
                 }
 
                 // Integrate velocity
@@ -348,8 +348,8 @@ namespace YngolsWake
                 f.pos.z = std::clamp(f.pos.z + f.vel.z * dt, school.minZ - 8.0f, school.maxZ + 6.0f);
 
                 // Procedural swim tail-wiggle oscillation scaled by speed
-                const float speedRatio = std::clamp(spd / std::max(maxSpeed, 1.0f), 0.3f, 2.4f);
-                f.swimPhase += dt * (5.5f + speedRatio * 5.0f);
+                const float speedRatio = std::clamp(spd / std::max(maxSpeed, 1.0f), 0.3f, 2.0f);
+                f.swimPhase += dt * (5.5f + speedRatio * 4.5f);
                 const float wiggle = std::sin(f.swimPhase) * (0.12f + 0.04f * speedRatio);
 
                 // Orientation: Skyrim +Y forward -> yaw = atan2(vx, vy)
@@ -357,11 +357,40 @@ namespace YngolsWake
                 const float yaw = std::atan2(f.vel.x, f.vel.y) + yawOffsetRad + wiggle;
                 const float pitch = std::clamp(-std::atan2(f.vel.z, std::max(horizSpeed, 1.0f)), -0.45f, 0.45f);
 
-                // Sync both form data AND live 3D scenegraph + Havok hitbox!
+                // Update form data (cheap) + direct NiAVObject transform (zero Havok stall)
                 refPtr->SetPosition(f.pos);
                 refPtr->SetAngle({ pitch, 0.0f, yaw });
-                if (refPtr->Is3DLoaded()) {
-                    refPtr->Update3DPosition(true);
+
+                if (auto* node = refPtr->Get3D()) {
+                    node->local.translate = f.pos;
+                    node->local.rotate.SetEulerAnglesXYZ(pitch, 0.0f, yaw);
+                    RE::NiUpdateData updateData{};
+                    node->Update(updateData);
+                }
+            }
+        }
+
+        // Round-robin Havok activation hitbox sync for nearby fish (max 2 per frame = zero lag spikes)
+        if (cfg.catchableFish) {
+            constexpr float syncRadiusSq = 480.0f * 480.0f;
+            std::vector<RE::TESObjectREFR*> nearbyRefs;
+            nearbyRefs.reserve(24);
+            for (const auto& school : _schools) {
+                for (const auto& f : school.fish) {
+                    const RE::NiPoint3 d{ f.pos.x - playerCenter.x, f.pos.y - playerCenter.y, f.pos.z - playerCenter.z };
+                    if (LengthSq(d) <= syncRadiusSq) {
+                        if (auto refPtr = f.handle.get(); refPtr && !refPtr->IsDisabled() && refPtr->Is3DLoaded()) {
+                            nearbyRefs.push_back(refPtr.get());
+                        }
+                    }
+                }
+            }
+
+            if (!nearbyRefs.empty()) {
+                const std::size_t budget = std::min<std::size_t>(2, nearbyRefs.size());
+                for (std::size_t k = 0; k < budget; ++k) {
+                    const std::size_t idx = (_havokSyncCursor++) % nearbyRefs.size();
+                    nearbyRefs[idx]->MoveHavok(false);
                 }
             }
         }

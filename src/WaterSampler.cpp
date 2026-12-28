@@ -90,7 +90,7 @@ namespace YngolsWake
             pick.rayInput.from = RE::hkVector4(a_xyPos.x * scale, a_xyPos.y * scale, startZ * scale, 0.0f);
             pick.rayInput.to = RE::hkVector4(a_xyPos.x * scale, a_xyPos.y * scale, endZ * scale, 0.0f);
             pick.rayInput.enableShapeCollectionFilter = false;
-            pick.rayInput.filterInfo.SetCollisionLayer(RE::COL_LAYER::kStatic);
+            pick.rayInput.filterInfo.SetCollisionLayer(RE::COL_LAYER::kLOS);
 
             bool hit = false;
             {
@@ -100,7 +100,9 @@ namespace YngolsWake
 
             if (hit) {
                 const float hitZ = startZ + (endZ - startZ) * pick.rayOutput.hitFraction;
-                if (hitZ < waterZ - 15.0f) {
+                // Ignore elevated hits (bridges, docks, water volumes, boats) well above exterior terrain
+                const bool plausibleGround = !hasLandZ || (hitZ <= landZ + 80.0f);
+                if (hitZ < waterZ - 20.0f && plausibleGround) {
                     float n[4]{ 0.0f, 0.0f, 1.0f, 0.0f };
                     _mm_storeu_ps(n, pick.rayOutput.normal.quad);
                     RE::NiPoint3 normal{ n[0], n[1], n[2] };
