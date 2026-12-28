@@ -192,6 +192,7 @@ namespace YngolsWake
             boid.refFormID = refId;
             boid.pos = spawnPos;
             boid.vel = vel;
+            boid.swimPhase = rng.Range(0.0f, 2.0f * kPi);
             boid.catchReward = asset->catchReward ? asset->catchReward : catalog.GetDefaultFishReward(a_biome, rng);
             school.fish.push_back(boid);
         }
@@ -219,7 +220,7 @@ namespace YngolsWake
         const float scatterRadius = IsArgonian(a_player) ? (cfg.fishScatterRadius * 0.5f) : cfg.fishScatterRadius;
         const float scatterSq = scatterRadius * scatterRadius;
         const float maxSpeed = cfg.fishSwimSpeed;
-        const float minSpeed = cfg.fishSwimSpeed * 0.35f;
+        const float minSpeed = cfg.fishSwimSpeed * 0.45f;
         const float yawOffsetRad = cfg.fishYawOffsetDeg * kDegToRad;
 
         for (auto& school : _schools) {
@@ -255,14 +256,14 @@ namespace YngolsWake
                 RE::NiPoint3 steer{ 0.0f, 0.0f, 0.0f };
 
                 // 1. Cohesion toward school center
-                steer.x += (centroid.x - f.pos.x) * 0.55f;
-                steer.y += (centroid.y - f.pos.y) * 0.55f;
-                steer.z += (centroid.z - f.pos.z) * 0.40f;
+                steer.x += (centroid.x - f.pos.x) * 0.65f;
+                steer.y += (centroid.y - f.pos.y) * 0.65f;
+                steer.z += (centroid.z - f.pos.z) * 0.45f;
 
                 // 2. Alignment with school heading
-                steer.x += (avgVel.x - f.vel.x) * 1.1f;
-                steer.y += (avgVel.y - f.vel.y) * 1.1f;
-                steer.z += (avgVel.z - f.vel.z) * 0.8f;
+                steer.x += (avgVel.x - f.vel.x) * 1.25f;
+                steer.y += (avgVel.y - f.vel.y) * 1.25f;
+                steer.z += (avgVel.z - f.vel.z) * 0.85f;
 
                 // 3. Separation from close neighbors
                 constexpr float sepDist = 48.0f;
@@ -277,14 +278,14 @@ namespace YngolsWake
                     const float dSq = LengthSq(d);
                     if (dSq > 0.01f && dSq < sepDistSq) {
                         const float invD = 1.0f / std::sqrt(dSq);
-                        const float push = (sepDist - 1.0f / invD) * 4.5f;
+                        const float push = (sepDist - 1.0f / invD) * 4.8f;
                         steer.x += d.x * invD * push;
                         steer.y += d.y * invD * push;
                         steer.z += d.z * invD * push;
                     }
                 }
 
-                // 4. Soft anchor tether so school stays inside its water patch
+                // 4. Soft anchor tether so school orbits its home water patch
                 const RE::NiPoint3 toAnchor{
                     school.anchor.x - f.pos.x,
                     school.anchor.y - f.pos.y,
@@ -292,16 +293,16 @@ namespace YngolsWake
                 };
                 const float anchorDist = Length(toAnchor);
                 if (anchorDist > 260.0f) {
-                    const float pull = (anchorDist - 260.0f) * 0.9f;
+                    const float pull = (anchorDist - 260.0f) * 1.05f;
                     steer.x += (toAnchor.x / anchorDist) * pull;
                     steer.y += (toAnchor.y / anchorDist) * pull;
                 }
 
                 // 5. Water column vertical bounds
                 if (f.pos.z < school.minZ) {
-                    steer.z += (school.minZ - f.pos.z) * 6.0f;
+                    steer.z += (school.minZ - f.pos.z) * 6.5f;
                 } else if (f.pos.z > school.maxZ) {
-                    steer.z -= (f.pos.z - school.maxZ) * 6.0f;
+                    steer.z -= (f.pos.z - school.maxZ) * 6.5f;
                 }
 
                 // 6. Player scatter impulse
@@ -315,18 +316,17 @@ namespace YngolsWake
                 if (pDistSq > 0.01f && pDistSq < scatterSq) {
                     const float pDist = std::sqrt(pDistSq);
                     const float urgency = 1.0f - (pDist / scatterRadius);
-                    const float fleeForce = urgency * 620.0f;
+                    const float fleeForce = urgency * 950.0f;
                     steer.x += (away.x / pDist) * fleeForce;
                     steer.y += (away.y / pDist) * fleeForce;
                     steer.z += (away.z / pDist) * fleeForce * 0.45f;
-                    speedCap = maxSpeed * 2.15f;
+                    speedCap = maxSpeed * 2.4f;
                 }
 
                 // Integrate velocity
                 f.vel.x += steer.x * dt;
                 f.vel.y += steer.y * dt;
                 f.vel.z += steer.z * dt;
-                // Dampen excessive vertical pitch
                 f.vel.z *= (1.0f - 1.5f * dt);
 
                 const float spd = Length(f.vel);
@@ -347,13 +347,22 @@ namespace YngolsWake
                 f.pos.y += f.vel.y * dt;
                 f.pos.z = std::clamp(f.pos.z + f.vel.z * dt, school.minZ - 8.0f, school.maxZ + 6.0f);
 
+                // Procedural swim tail-wiggle oscillation scaled by speed
+                const float speedRatio = std::clamp(spd / std::max(maxSpeed, 1.0f), 0.3f, 2.4f);
+                f.swimPhase += dt * (5.5f + speedRatio * 5.0f);
+                const float wiggle = std::sin(f.swimPhase) * (0.12f + 0.04f * speedRatio);
+
                 // Orientation: Skyrim +Y forward -> yaw = atan2(vx, vy)
                 const float horizSpeed = std::sqrt(f.vel.x * f.vel.x + f.vel.y * f.vel.y);
-                const float yaw = std::atan2(f.vel.x, f.vel.y) + yawOffsetRad;
+                const float yaw = std::atan2(f.vel.x, f.vel.y) + yawOffsetRad + wiggle;
                 const float pitch = std::clamp(-std::atan2(f.vel.z, std::max(horizSpeed, 1.0f)), -0.45f, 0.45f);
 
+                // Sync both form data AND live 3D scenegraph + Havok hitbox!
                 refPtr->SetPosition(f.pos);
                 refPtr->SetAngle({ pitch, 0.0f, yaw });
+                if (refPtr->Is3DLoaded()) {
+                    refPtr->Update3DPosition(true);
+                }
             }
         }
     }

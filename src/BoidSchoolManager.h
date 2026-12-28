@@ -30,6 +30,7 @@ namespace YngolsWake
             RE::FormID refFormID = 0;
             RE::NiPoint3 pos{ 0.0f, 0.0f, 0.0f };
             RE::NiPoint3 vel{ 40.0f, 0.0f, 0.0f };
+            float swimPhase = 0.0f;
             RE::TESBoundObject* catchReward = nullptr;
         };
 

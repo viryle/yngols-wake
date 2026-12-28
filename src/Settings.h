@@ -29,7 +29,7 @@ namespace YngolsWake
         bool enableWrecks = true;
         float wreckTileSize = 2400.0f;
         float wreckChance = 0.28f;
-        float wreckMinDepth = 280.0f;
+        float wreckMinDepth = 420.0f;
         int maxActiveWrecks = 6;
         float lootRespawnDays = 10.0f;
 
@@ -41,8 +41,8 @@ namespace YngolsWake
         int fishPerSchoolMax = 12;
         float fishSpawnRadius = 2200.0f;
         float fishDespawnRadius = 3200.0f;
-        float fishScatterRadius = 260.0f;
-        float fishSwimSpeed = 120.0f;
+        float fishScatterRadius = 280.0f;
+        float fishSwimSpeed = 145.0f;
         float fishYawOffsetDeg = 0.0f;
 
         static Settings& GetSingleton();

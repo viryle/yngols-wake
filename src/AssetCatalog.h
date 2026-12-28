@@ -39,6 +39,7 @@ namespace YngolsWake
         float minScale = 0.85f;
         float maxScale = 1.25f;
         float zOffset = 0.0f;
+        float boundHeight = 60.0f;
         RE::TESBoundObject* catchReward = nullptr; // Used for fish categories
     };
 
@@ -56,8 +57,8 @@ namespace YngolsWake
     {
         std::string name;
         std::vector<BiomeType> allowedBiomes;
-        float minDepth = 280.0f;
-        float maxSlopeDeg = 28.0f;
+        float minDepth = 420.0f;
+        float maxSlopeDeg = 25.0f;
         std::vector<PrefabPiece> pieces;
     };
 
@@ -85,9 +86,10 @@ namespace YngolsWake
             std::vector<std::string> formTypes; // "STAT", "FLOR", "ACTI", "CONT"
             std::vector<std::string> include;
             std::vector<std::string> exclude;
-            float minScale = 0.85f;
-            float maxScale = 1.25f;
+            float minScale = 0.50f;
+            float maxScale = 0.85f;
             float zOffset = 0.0f;
+            float maxBoundSize = 220.0f;
             std::size_t maxMatches = 16;
         };
 

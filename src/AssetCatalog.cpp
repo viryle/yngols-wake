@@ -202,6 +202,7 @@ namespace YngolsWake
                            float minS,
                            float maxS,
                            float zOff,
+                           float maxBound,
                            std::size_t maxM) {
             DiscoveryRule r;
             r.category = cat;
@@ -211,29 +212,30 @@ namespace YngolsWake
             r.minScale = minS;
             r.maxScale = maxS;
             r.zOffset = zOff;
+            r.maxBoundSize = maxBound;
             r.maxMatches = maxM;
             _rules.push_back(std::move(r));
         };
 
-        addRule(AssetCategory::PlantShallow, { "STAT", "FLOR" }, { "kelp", "seaweed", "swordfern", "fern", "marshfern", "swampfungal" }, { "dead", "pot", "planter", "snow", "burnt" }, 0.75f, 1.30f, -6.0f, 16);
-        addRule(AssetCategory::PlantDeep, { "STAT", "FLOR" }, { "kelp", "seaweed", "barnacle", "vine", "fern" }, { "pot", "planter", "snow", "burnt" }, 0.85f, 1.45f, -6.0f, 16);
-        addRule(AssetCategory::PlantSea, { "STAT", "FLOR" }, { "kelp", "seaweed", "barnacle", "coral" }, { "pot", "planter" }, 0.90f, 1.60f, -6.0f, 16);
-        addRule(AssetCategory::PlantCave, { "STAT", "FLOR" }, { "glowingmushroom", "blackreach", "caveworm", "barnacle" }, { "pot", "planter" }, 0.80f, 1.35f, -4.0f, 14);
+        addRule(AssetCategory::PlantShallow, { "STAT", "FLOR" }, { "kelp", "seaweed", "waterplant", "landscape\\plants\\swordfern", "landscape\\plants\\fern", "plants\\nordicbarnacle", "swampfungal" }, { "basket", "pot", "planter", "vine", "wall", "quest", "giant", "epic", "sun", "flame", "creationclub", "dead", "snow", "burnt", "lod" }, 0.45f, 0.80f, -5.0f, 145.0f, 16);
+        addRule(AssetCategory::PlantDeep, { "STAT", "FLOR" }, { "kelp", "seaweed", "waterplant", "plants\\nordicbarnacle", "landscape\\plants\\swordfern", "landscape\\plants\\fern" }, { "basket", "pot", "planter", "vine", "wall", "quest", "giant", "epic", "sun", "flame", "creationclub", "dead", "snow", "burnt", "lod" }, 0.50f, 0.85f, -5.0f, 155.0f, 16);
+        addRule(AssetCategory::PlantSea, { "STAT", "FLOR" }, { "kelp", "seaweed", "waterplant", "plants\\nordicbarnacle", "coral", "landscape\\plants\\swordfern" }, { "basket", "pot", "planter", "vine", "wall", "quest", "creationclub", "lod" }, 0.55f, 0.90f, -5.0f, 165.0f, 16);
+        addRule(AssetCategory::PlantCave, { "STAT", "FLOR" }, { "glowingmushroom", "blackreachtinymushroom", "plants\\nordicbarnacle", "caveworm" }, { "giant", "epic", "sun", "flame", "large", "lg", "pot", "planter", "lod" }, 0.50f, 0.85f, -4.0f, 130.0f, 14);
 
-        addRule(AssetCategory::ClutterRock, { "STAT" }, { "rockpile", "rockgrass", "riverrock", "rockcliff" }, { "snow", "huge", "mountain", "wall", "lod" }, 0.45f, 0.90f, -14.0f, 12);
-        addRule(AssetCategory::ClutterDebris, { "STAT" }, { "driftwood", "shipplank", "woodpile", "log01", "fallenlog", "clam" }, { "snow", "burnt", "lod" }, 0.70f, 1.15f, -5.0f, 14);
-        addRule(AssetCategory::ClutterGlowing, { "STAT", "FLOR" }, { "glowingmushroom", "nirnroot", "geode", "crystal" }, { "pot", "planter" }, 0.75f, 1.25f, -3.0f, 10);
+        addRule(AssetCategory::ClutterRock, { "STAT" }, { "rockpiles", "caverockpiles", "caveirockpiles", "riverrock", "rocksmall" }, { "cliff", "rockpilel", "rockpilem", "huge", "large", "mountain", "wall", "snow", "lod" }, 0.30f, 0.60f, -10.0f, 160.0f, 12);
+        addRule(AssetCategory::ClutterDebris, { "STAT" }, { "driftwood", "shipplank", "treepineforestlog", "fallenlog", "clam" }, { "firewood", "huge", "large", "snow", "burnt", "lod" }, 0.45f, 0.80f, -5.0f, 190.0f, 14);
+        addRule(AssetCategory::ClutterGlowing, { "STAT", "FLOR" }, { "blackreachcrystalpiles", "glowingmushroom", "nirnroot" }, { "large", "lg", "giant", "epic", "sun", "flame", "pot", "planter", "lod" }, 0.45f, 0.80f, -3.0f, 120.0f, 10);
 
-        addRule(AssetCategory::WreckBoat, { "STAT" }, { "rowboat", "shipwreck", "boat01", "longboat" }, { "lod", "sail", "mast", "dock" }, 0.90f, 1.05f, -8.0f, 8);
-        addRule(AssetCategory::WreckBarrel, { "STAT", "CONT" }, { "barrel01", "barrel02", "meadbarrel" }, { "snow", "lod", "burning", "explod" }, 0.90f, 1.05f, -4.0f, 8);
-        addRule(AssetCategory::WreckCrate, { "STAT", "CONT" }, { "cratesmall", "cratelarge", "woodencrate" }, { "snow", "lod" }, 0.85f, 1.05f, -4.0f, 8);
-        addRule(AssetCategory::WreckChest, { "CONT" }, { "chest01", "chest02", "nordicchest", "treasurechest" }, { "display", "merchant", "vendor", "quest", "test", "dwemer" }, 0.90f, 1.00f, -2.0f, 6);
-        addRule(AssetCategory::WreckSatchel, { "CONT" }, { "satchel", "knapsack", "coinpurse", "strongbox" }, { "merchant", "vendor", "quest", "test" }, 0.95f, 1.05f, -2.0f, 6);
+        addRule(AssetCategory::WreckBoat, { "STAT" }, { "rowboat" }, { "shipwreck", "longboat", "anim", "large", "lg", "galley", "lod", "sail", "mast", "dock" }, 0.85f, 0.95f, -8.0f, 420.0f, 8);
+        addRule(AssetCategory::WreckBarrel, { "STAT", "CONT" }, { "clutter\\barrel01", "clutter\\barrel02" }, { "large", "dwemer", "snow", "lod", "burning", "explod" }, 0.85f, 0.95f, -4.0f, 130.0f, 8);
+        addRule(AssetCategory::WreckCrate, { "STAT", "CONT" }, { "cratesmall" }, { "large", "snow", "lod" }, 0.80f, 0.95f, -4.0f, 140.0f, 8);
+        addRule(AssetCategory::WreckChest, { "CONT" }, { "chest01", "chest02", "nordicchest" }, { "display", "merchant", "vendor", "quest", "test", "dwemer" }, 0.85f, 0.95f, -2.0f, 140.0f, 6);
+        addRule(AssetCategory::WreckSatchel, { "CONT" }, { "satchel", "knapsack", "strongbox" }, { "merchant", "vendor", "quest", "test" }, 0.90f, 1.00f, -2.0f, 95.0f, 6);
 
         // Fish (scan ACTI + STAT for animated fish NIFs; works with vanilla + AE Fishing CC!)
-        addRule(AssetCategory::FishFreshwater, { "ACTI", "STAT" }, { "critters\\fish\\", "critters\\salmon", "fish\\salmon", "fish\\riverbetty", "fish\\histcarp", "fish\\silverside" }, { "dead", "rack", "mount", "trophy", "plaque", "meat", "spawner" }, 0.85f, 1.20f, 0.0f, 16);
-        addRule(AssetCategory::FishCold, { "ACTI", "STAT" }, { "critters\\fish\\", "critters\\salmon", "fish\\cod", "fish\\arctic", "fish\\abecean", "fish\\spadetail" }, { "dead", "rack", "mount", "trophy", "plaque", "meat", "spawner" }, 0.90f, 1.30f, 0.0f, 16);
-        addRule(AssetCategory::FishCave, { "ACTI", "STAT" }, { "critters\\fish\\", "fish\\glass", "fish\\vampire", "fish\\cave", "fish\\lyretail" }, { "dead", "rack", "mount", "trophy", "plaque", "meat", "spawner" }, 0.80f, 1.15f, 0.0f, 12);
+        addRule(AssetCategory::FishFreshwater, { "ACTI", "STAT" }, { "critters\\fish\\", "critters\\salmon", "fish\\salmon", "fish\\riverbetty", "fish\\histcarp", "fish\\silverside" }, { "dead", "rack", "mount", "trophy", "plaque", "meat", "spawner" }, 0.85f, 1.15f, 0.0f, 120.0f, 16);
+        addRule(AssetCategory::FishCold, { "ACTI", "STAT" }, { "critters\\fish\\", "critters\\salmon", "fish\\cod", "fish\\arctic", "fish\\abecean", "fish\\spadetail" }, { "dead", "rack", "mount", "trophy", "plaque", "meat", "spawner" }, 0.90f, 1.25f, 0.0f, 120.0f, 16);
+        addRule(AssetCategory::FishCave, { "ACTI", "STAT" }, { "critters\\fish\\", "fish\\glass", "fish\\vampire", "fish\\cave", "fish\\lyretail" }, { "dead", "rack", "mount", "trophy", "plaque", "meat", "spawner" }, 0.80f, 1.10f, 0.0f, 120.0f, 12);
     }
 
     void AssetCatalog::LoadAssetsConfig()
@@ -272,9 +274,10 @@ namespace YngolsWake
                             r.exclude.push_back(ToLower(s.get<std::string>()));
                         }
                     }
-                    r.minScale = item.value("min_scale", 0.85f);
-                    r.maxScale = item.value("max_scale", 1.25f);
+                    r.minScale = item.value("min_scale", 0.50f);
+                    r.maxScale = item.value("max_scale", 0.85f);
                     r.zOffset = item.value("z_offset", 0.0f);
+                    r.maxBoundSize = item.value("max_bound_size", 220.0f);
                     r.maxMatches = item.value("max_matches", static_cast<std::size_t>(16));
                     _rules.push_back(std::move(r));
                 }
@@ -445,12 +448,21 @@ namespace YngolsWake
                 return;
             }
 
+            // Compute 3D bounding-box extents from OBND to reject oversized cliffs/trees/galleons
+            const float bx = static_cast<float>(std::abs(bo->boundData.boundMax.x - bo->boundData.boundMin.x));
+            const float by = static_cast<float>(std::abs(bo->boundData.boundMax.y - bo->boundData.boundMin.y));
+            const float bz = static_cast<float>(std::abs(bo->boundData.boundMax.z - bo->boundData.boundMin.z));
+            const float maxExtent = std::max({ bx, by, bz });
+
             for (const auto& rule : _rules) {
                 auto& pool = _pools[static_cast<std::size_t>(rule.category)];
                 if (pool.size() >= rule.maxMatches) {
                     continue;
                 }
                 if (!HasFormType(rule.formTypes, typeTag)) {
+                    continue;
+                }
+                if (rule.maxBoundSize > 0.0f && maxExtent > rule.maxBoundSize) {
                     continue;
                 }
                 if (!MatchesAny(lowerModel, rule.include)) {
@@ -474,6 +486,7 @@ namespace YngolsWake
                 entry.minScale = rule.minScale;
                 entry.maxScale = rule.maxScale;
                 entry.zOffset = rule.zOffset;
+                entry.boundHeight = std::max(bz, 40.0f);
                 pool.push_back(std::move(entry));
             }
         };

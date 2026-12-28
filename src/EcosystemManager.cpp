@@ -237,8 +237,11 @@ namespace YngolsWake
                 }
 
                 const RE::NiPoint3 pos{ probe.x, probe.y, sample.seabedZ + asset->zOffset };
-                const RE::NiPoint3 rot = WaterSampler::NormalToEulerAngles(sample.normal, rng.Range(0.0f, 2.0f * kPi));
                 const float scale = rng.Range(asset->minScale, asset->maxScale);
+                if (pos.z + asset->boundHeight * scale > sample.waterZ - 24.0f) {
+                    continue; // Never poke out above the water surface
+                }
+                const RE::NiPoint3 rot = WaterSampler::NormalToEulerAngles(sample.normal, rng.Range(0.0f, 2.0f * kPi));
 
                 if (auto handle = ReferencePool::GetSingleton().Spawn(asset->form, pos, rot, scale)) {
                     a_tile.floraRefs.push_back(handle);
@@ -275,8 +278,11 @@ namespace YngolsWake
                 }
 
                 const RE::NiPoint3 pos{ probe.x, probe.y, sample.seabedZ + asset->zOffset };
-                const RE::NiPoint3 rot = WaterSampler::NormalToEulerAngles(sample.normal, rng.Range(0.0f, 2.0f * kPi));
                 const float scale = rng.Range(asset->minScale, asset->maxScale);
+                if (pos.z + asset->boundHeight * scale > sample.waterZ - 28.0f) {
+                    continue; // Keep seabed clutter fully submerged
+                }
+                const RE::NiPoint3 rot = WaterSampler::NormalToEulerAngles(sample.normal, rng.Range(0.0f, 2.0f * kPi));
 
                 if (auto handle = ReferencePool::GetSingleton().Spawn(asset->form, pos, rot, scale)) {
                     a_tile.clutterRefs.push_back(handle);
@@ -372,12 +378,28 @@ namespace YngolsWake
             return;
         }
 
-        const auto biome = WaterSampler::ClassifyBiome(a_cell, anchorProbe, anchorSample.depth);
+        // Verify a 5-point deep-water footprint so wrecks never spawn near shallow shorelines
+        constexpr std::array<std::pair<float, float>, 4> perimeter = { {
+            { 180.0f, 0.0f },
+            { -180.0f, 0.0f },
+            { 0.0f, 180.0f },
+            { 0.0f, -180.0f }
+        } };
+        float minFootprintDepth = anchorSample.depth;
+        for (const auto& [ox, oy] : perimeter) {
+            const auto s = WaterSampler::SampleSeabed({ anchorProbe.x + ox, anchorProbe.y + oy, anchorProbe.z }, a_cell);
+            if (!s.valid || s.depth < cfg.wreckMinDepth * 0.85f) {
+                return;
+            }
+            minFootprintDepth = std::min(minFootprintDepth, s.depth);
+        }
+
+        const auto biome = WaterSampler::ClassifyBiome(a_cell, anchorProbe, minFootprintDepth);
 
         // Filter prefabs matching biome, depth, and slope
         std::vector<const WreckPrefab*> eligible;
         for (const auto& p : prefabs) {
-            if (anchorSample.depth < p.minDepth) continue;
+            if (minFootprintDepth < p.minDepth) continue;
             const float minNormalZ = std::cos(p.maxSlopeDeg * kDegToRad);
             if (anchorSample.normal.z < minNormalZ) continue;
 
@@ -416,6 +438,7 @@ namespace YngolsWake
             const float wx = anchorProbe.x + (piece.localOffset.x * cosY - piece.localOffset.y * sinY);
             const float wy = anchorProbe.y + (piece.localOffset.x * sinY + piece.localOffset.y * cosY);
             float wz = anchorSample.seabedZ + piece.localOffset.z + asset->zOffset;
+            float pieceWaterZ = anchorSample.waterZ;
             RE::NiPoint3 normal = anchorSample.normal;
 
             if (piece.snapToSeabed) {
@@ -424,7 +447,13 @@ namespace YngolsWake
                     continue;
                 }
                 wz = pSample.seabedZ + piece.localOffset.z + asset->zOffset;
+                pieceWaterZ = pSample.waterZ;
                 normal = pSample.normal;
+            }
+
+            // Guarantee every wreck piece stays comfortably submerged below the surface
+            if (wz + asset->boundHeight * piece.scale > pieceWaterZ - 90.0f) {
+                continue;
             }
 
             RE::NiPoint3 rot = WaterSampler::NormalToEulerAngles(normal, clusterYaw + piece.localRotationDeg.z * kDegToRad);
