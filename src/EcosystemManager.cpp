@@ -13,11 +13,11 @@ namespace YngolsWake
         constexpr float kPi = 3.14159265358979323846f;
         constexpr float kDegToRad = kPi / 180.0f;
 
-        std::uint32_t GetLocationContextID(RE::TESObjectCELL* a_cell) noexcept
+        std::uint32_t GetLocationContextID(RE::PlayerCharacter* a_player, RE::TESObjectCELL* a_cell) noexcept
         {
             if (!a_cell) return 0;
-            if (!a_cell->IsInteriorCell()) {
-                if (auto* ws = a_cell->GetWorldSpace()) {
+            if (!a_cell->IsInteriorCell() && a_player) {
+                if (auto* ws = a_player->GetWorldspace()) {
                     return ws->GetFormID();
                 }
             }
@@ -115,7 +115,7 @@ namespace YngolsWake
             return;
         }
 
-        const auto worldId = GetLocationContextID(cell);
+        const auto worldId = GetLocationContextID(player, cell);
         if (_lastWorldId != 0 && _lastWorldId != worldId) {
             DespawnAll();
         }

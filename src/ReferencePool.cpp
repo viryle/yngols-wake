@@ -35,7 +35,7 @@ namespace YngolsWake
         ref->SetAngle(a_rotationRad);
 
         const float clampedScale = std::clamp(a_scale, 0.25f, 3.0f);
-        ref->refScale = static_cast<std::uint16_t>(clampedScale * 100.0f);
+        ref->SetScale(clampedScale);
         if (auto* node = ref->Get3D()) {
             node->local.scale = clampedScale;
         }

@@ -32,10 +32,18 @@ namespace YngolsWake
             return false;
         }
 
-        const float wh = cell->GetWaterHeight();
-        if (IsValidWaterHeight(wh)) {
+        float wh = 0.0f;
+        if (cell->GetWaterHeight(a_pos, wh) && IsValidWaterHeight(wh)) {
             a_outWaterZ = wh;
             return true;
+        }
+
+        if (!cell->IsInteriorCell()) {
+            wh = cell->GetExteriorWaterHeight();
+            if (IsValidWaterHeight(wh)) {
+                a_outWaterZ = wh;
+                return true;
+            }
         }
 
         return false;
@@ -82,9 +90,7 @@ namespace YngolsWake
             pick.rayInput.from = RE::hkVector4(a_xyPos.x * scale, a_xyPos.y * scale, startZ * scale, 0.0f);
             pick.rayInput.to = RE::hkVector4(a_xyPos.x * scale, a_xyPos.y * scale, endZ * scale, 0.0f);
             pick.rayInput.enableShapeCollectionFilter = false;
-            pick.rayInput.filterInfo = RE::bhkCollisionFilter::GetSingleton()
-                                           ? (static_cast<std::uint32_t>(RE::COL_LAYER::kStatic) & 0x7F)
-                                           : 0;
+            pick.rayInput.filterInfo.SetCollisionLayer(RE::COL_LAYER::kStatic);
 
             bool hit = false;
             {
@@ -145,7 +151,8 @@ namespace YngolsWake
             return BiomeType::Subterranean;
         }
 
-        if (auto* ws = a_cell->GetWorldSpace()) {
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        if (auto* ws = player ? player->GetWorldspace() : nullptr) {
             const char* wsName = ws->GetFullName();
             if (wsName) {
                 const auto lower = ToLowerStr(wsName);
