@@ -5,6 +5,7 @@
     "builtin-baseline": "4bc07e3eb00c5a9539a5a7a83415150a9260f8db",
     "dependencies": [
         "spdlog",
+        "directxtk",
         "rapidcsv",
         "simpleini",
         "nlohmann-json"
