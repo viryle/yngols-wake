@@ -1,0 +1,155 @@
+{
+  "discovery_rules": [
+    {
+      "category": "PlantShallow",
+      "form_types": ["STAT", "FLOR"],
+      "include": ["kelp", "seaweed", "swordfern", "fern", "marshfern", "swampfungal"],
+      "exclude": ["dead", "pot", "planter", "snow", "burnt", "lod"],
+      "min_scale": 0.75,
+      "max_scale": 1.30,
+      "z_offset": -6.0,
+      "max_matches": 16
+    },
+    {
+      "category": "PlantDeep",
+      "form_types": ["STAT", "FLOR"],
+      "include": ["kelp", "seaweed", "barnacle", "vine", "fern"],
+      "exclude": ["pot", "planter", "snow", "burnt", "lod"],
+      "min_scale": 0.85,
+      "max_scale": 1.45,
+      "z_offset": -6.0,
+      "max_matches": 16
+    },
+    {
+      "category": "PlantSea",
+      "form_types": ["STAT", "FLOR"],
+      "include": ["kelp", "seaweed", "barnacle", "coral"],
+      "exclude": ["pot", "planter", "lod"],
+      "min_scale": 0.90,
+      "max_scale": 1.60,
+      "z_offset": -6.0,
+      "max_matches": 16
+    },
+    {
+      "category": "PlantCave",
+      "form_types": ["STAT", "FLOR"],
+      "include": ["glowingmushroom", "blackreach", "caveworm", "barnacle"],
+      "exclude": ["pot", "planter", "lod"],
+      "min_scale": 0.80,
+      "max_scale": 1.35,
+      "z_offset": -4.0,
+      "max_matches": 14
+    },
+    {
+      "category": "ClutterRock",
+      "form_types": ["STAT"],
+      "include": ["rockpile", "rockgrass", "riverrock", "rockcliff"],
+      "exclude": ["snow", "huge", "mountain", "wall", "lod"],
+      "min_scale": 0.45,
+      "max_scale": 0.90,
+      "z_offset": -14.0,
+      "max_matches": 12
+    },
+    {
+      "category": "ClutterDebris",
+      "form_types": ["STAT"],
+      "include": ["driftwood", "shipplank", "woodpile", "log01", "fallenlog", "clam"],
+      "exclude": ["snow", "burnt", "lod"],
+      "min_scale": 0.70,
+      "max_scale": 1.15,
+      "z_offset": -5.0,
+      "max_matches": 14
+    },
+    {
+      "category": "ClutterGlowing",
+      "form_types": ["STAT", "FLOR"],
+      "include": ["glowingmushroom", "nirnroot", "geode", "crystal"],
+      "exclude": ["pot", "planter", "lod"],
+      "min_scale": 0.75,
+      "max_scale": 1.25,
+      "z_offset": -3.0,
+      "max_matches": 10
+    },
+    {
+      "category": "WreckBoat",
+      "form_types": ["STAT"],
+      "include": ["rowboat", "shipwreck", "boat01", "longboat"],
+      "exclude": ["lod", "sail", "mast", "dock"],
+      "min_scale": 0.90,
+      "max_scale": 1.05,
+      "z_offset": -8.0,
+      "max_matches": 8
+    },
+    {
+      "category": "WreckBarrel",
+      "form_types": ["STAT", "CONT"],
+      "include": ["barrel01", "barrel02", "meadbarrel"],
+      "exclude": ["snow", "lod", "burning", "explod"],
+      "min_scale": 0.90,
+      "max_scale": 1.05,
+      "z_offset": -4.0,
+      "max_matches": 8
+    },
+    {
+      "category": "WreckCrate",
+      "form_types": ["STAT", "CONT"],
+      "include": ["cratesmall", "cratelarge", "woodencrate"],
+      "exclude": ["snow", "lod"],
+      "min_scale": 0.85,
+      "max_scale": 1.05,
+      "z_offset": -4.0,
+      "max_matches": 8
+    },
+    {
+      "category": "WreckChest",
+      "form_types": ["CONT"],
+      "include": ["chest01", "chest02", "nordicchest", "treasurechest"],
+      "exclude": ["display", "merchant", "vendor", "quest", "test", "dwemer"],
+      "min_scale": 0.90,
+      "max_scale": 1.00,
+      "z_offset": -2.0,
+      "max_matches": 6
+    },
+    {
+      "category": "WreckSatchel",
+      "form_types": ["CONT"],
+      "include": ["satchel", "knapsack", "strongbox"],
+      "exclude": ["merchant", "vendor", "quest", "test"],
+      "min_scale": 0.95,
+      "max_scale": 1.05,
+      "z_offset": -2.0,
+      "max_matches": 6
+    },
+    {
+      "category": "FishFreshwater",
+      "form_types": ["ACTI", "STAT"],
+      "include": ["critters\\fish\\", "critters\\salmon", "fish\\salmon", "fish\\riverbetty", "fish\\histcarp", "fish\\silverside"],
+      "exclude": ["dead", "rack", "mount", "trophy", "plaque", "meat", "spawner"],
+      "min_scale": 0.85,
+      "max_scale": 1.20,
+      "z_offset": 0.0,
+      "max_matches": 16
+    },
+    {
+      "category": "FishCold",
+      "form_types": ["ACTI", "STAT"],
+      "include": ["critters\\fish\\", "critters\\salmon", "fish\\cod", "fish\\arctic", "fish\\abecean", "fish\\spadetail"],
+      "exclude": ["dead", "rack", "mount", "trophy", "plaque", "meat", "spawner"],
+      "min_scale": 0.90,
+      "max_scale": 1.30,
+      "z_offset": 0.0,
+      "max_matches": 16
+    },
+    {
+      "category": "FishCave",
+      "form_types": ["ACTI", "STAT"],
+      "include": ["critters\\fish\\", "fish\\glass", "fish\\vampire", "fish\\cave", "fish\\lyretail"],
+      "exclude": ["dead", "rack", "mount", "trophy", "plaque", "meat", "spawner"],
+      "min_scale": 0.80,
+      "max_scale": 1.15,
+      "z_offset": 0.0,
+      "max_matches": 12
+    }
+  ],
+  "explicit_forms": {}
+}

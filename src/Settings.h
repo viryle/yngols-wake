@@ -1,0 +1,51 @@
+#pragma once
+
+namespace YngolsWake
+{
+    struct Settings
+    {
+        // [General]
+        bool enabled = true;
+        bool logDiscovery = true;
+        float updateIntervalSec = 0.35f;
+        float spawnRadius = 3200.0f;
+        float despawnRadius = 4200.0f;
+        float minWaterDepth = 110.0f;
+
+        // [Flora]
+        bool enableFlora = true;
+        float floraTileSize = 640.0f;
+        int maxFloraPerTile = 6;
+        float floraDensity = 1.0f;
+        int maxActiveFlora = 140;
+
+        // [Clutter]
+        bool enableClutter = true;
+        int maxClutterPerTile = 3;
+        float clutterDensity = 1.0f;
+        int maxActiveClutter = 60;
+
+        // [Wrecks]
+        bool enableWrecks = true;
+        float wreckTileSize = 2400.0f;
+        float wreckChance = 0.28f;
+        float wreckMinDepth = 280.0f;
+        int maxActiveWrecks = 6;
+        float lootRespawnDays = 10.0f;
+
+        // [Fish]
+        bool enableFishSchools = true;
+        bool catchableFish = true;
+        int maxSchools = 5;
+        int fishPerSchoolMin = 6;
+        int fishPerSchoolMax = 12;
+        float fishSpawnRadius = 2200.0f;
+        float fishDespawnRadius = 3200.0f;
+        float fishScatterRadius = 260.0f;
+        float fishSwimSpeed = 120.0f;
+        float fishYawOffsetDeg = 0.0f;
+
+        static Settings& GetSingleton();
+        void Load();
+    };
+}

@@ -1,0 +1,8 @@
+build/
+release-stage/
+*.zip
+.vs/
+.vscode/
+*.user
+*.pdb
+*.log
