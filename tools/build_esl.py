@@ -54,12 +54,12 @@ def make_grup(label: bytes, records: list[bytes]) -> bytes:
 
 def build_esl(out_path: Path) -> None:
     fish_defs = [
-        (0x00000800, "YW_Fish_Pond02",   r"Critters\Fish\Pond Fish\PondFish02.nif"),
-        (0x00000801, "YW_Fish_Pond03",   r"Critters\Fish\Pond Fish\PondFish03.nif"),
-        (0x00000802, "YW_Fish_Pond04",   r"Critters\Fish\Pond Fish\PondFish04.nif"),
-        (0x00000803, "YW_Fish_Pond05",   r"Critters\Fish\Pond Fish\PondFish05.nif"),
-        (0x00000804, "YW_Fish_Salmon01", r"Critters\Fish\Salmon\Salmon01.nif"),
-        (0x00000805, "YW_Fish_Salmon02", r"Critters\Fish\Salmon\Salmon02.nif"),
+        (0x01000800, "YW_Fish_Pond02",   r"Critters\Fish\Pond Fish\PondFish02.nif"),
+        (0x01000801, "YW_Fish_Pond03",   r"Critters\Fish\Pond Fish\PondFish03.nif"),
+        (0x01000802, "YW_Fish_Pond04",   r"Critters\Fish\Pond Fish\PondFish04.nif"),
+        (0x01000803, "YW_Fish_Pond05",   r"Critters\Fish\Pond Fish\PondFish05.nif"),
+        (0x01000804, "YW_Fish_Salmon01", r"Critters\Fish\Salmon\Salmon01.nif"),
+        (0x01000805, "YW_Fish_Salmon02", r"Critters\Fish\Salmon\Salmon02.nif"),
     ]
 
     stat_records = [make_stat_record(fid, edid, nif) for fid, edid, nif in fish_defs]

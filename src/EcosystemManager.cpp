@@ -173,8 +173,8 @@ namespace YngolsWake
         const float spawnSq = cfg.spawnRadius * cfg.spawnRadius;
 
         int spawnedTilesThisTick = 0;
-        for (std::int32_t dy = -radiusTiles; dy <= radiusTiles && spawnedTilesThisTick < 1; ++dy) {
-            for (std::int32_t dx = -radiusTiles; dx <= radiusTiles && spawnedTilesThisTick < 1; ++dx) {
+        for (std::int32_t dy = -radiusTiles; dy <= radiusTiles && spawnedTilesThisTick < 2; ++dy) {
+            for (std::int32_t dx = -radiusTiles; dx <= radiusTiles && spawnedTilesThisTick < 2; ++dx) {
                 const TileKey key{ a_worldId, centerTX + dx, centerTY + dy };
                 if (_floraTiles.contains(key)) {
                     continue;

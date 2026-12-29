@@ -457,6 +457,7 @@ namespace YngolsWake
             }
 
             // Compute 3D bounding-box extents from OBND to reject oversized cliffs/trees/galleons
+            // AND reject zeroed-out OBND meshes (e.g. CaveIRock* ice sheets with 0,0,0 bounds!)
             const float bx = static_cast<float>(std::abs(bo->boundData.boundMax.x - bo->boundData.boundMin.x));
             const float by = static_cast<float>(std::abs(bo->boundData.boundMax.y - bo->boundData.boundMin.y));
             const float bz = static_cast<float>(std::abs(bo->boundData.boundMax.z - bo->boundData.boundMin.z));
@@ -474,7 +475,7 @@ namespace YngolsWake
                 if (!HasFormType(rule.formTypes, typeTag)) {
                     continue;
                 }
-                if (rule.maxBoundSize > 0.0f && maxExtent > rule.maxBoundSize) {
+                if (rule.maxBoundSize > 0.0f && (maxExtent < 1.0f || maxExtent > rule.maxBoundSize)) {
                     continue;
                 }
                 if (!MatchesAny(lowerModel, rule.include)) {

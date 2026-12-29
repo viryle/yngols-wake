@@ -8,22 +8,22 @@ namespace YngolsWake
         bool enabled = true;
         bool logDiscovery = true;
         float updateIntervalSec = 0.35f;
-        float spawnRadius = 3200.0f;
-        float despawnRadius = 4200.0f;
+        float spawnRadius = 2200.0f;
+        float despawnRadius = 3000.0f;
         float minWaterDepth = 110.0f;
 
         // [Flora]
         bool enableFlora = true;
-        float floraTileSize = 640.0f;
-        int maxFloraPerTile = 12;
+        float floraTileSize = 420.0f;
+        int maxFloraPerTile = 14;
         float floraDensity = 1.0f;
-        int maxActiveFlora = 240;
+        int maxActiveFlora = 360;
 
         // [Clutter]
         bool enableClutter = true;
-        int maxClutterPerTile = 6;
+        int maxClutterPerTile = 5;
         float clutterDensity = 1.0f;
-        int maxActiveClutter = 110;
+        int maxActiveClutter = 120;
 
         // [Wrecks]
         bool enableWrecks = true;
