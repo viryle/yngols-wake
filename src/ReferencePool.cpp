@@ -121,9 +121,13 @@ namespace YngolsWake
                     refPtr->SetAngle(sit->rot);
                     refPtr->SetScale(sit->scale);
                     if (auto* node = refPtr->Get3D()) {
+                        node->local.translate = sit->pos;
                         node->local.scale = sit->scale;
+                        RE::NiUpdateData updateData{};
+                        node->Update(updateData);
                     }
                     refPtr->Update3DPosition(true);
+                    refPtr->MoveHavok(false);
                     sit = _pendingSync.erase(sit);
                 } else {
                     ++sit;

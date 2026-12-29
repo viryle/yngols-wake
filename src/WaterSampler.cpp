@@ -69,41 +69,40 @@ namespace YngolsWake
             return result;
         }
 
-        // For exterior cells, use Skyrim's exact terrain heightfield directly (100% grounded, zero false hits on docks/water volumes)
+        float landZ = 0.0f;
+        bool hasLandZ = false;
+        RE::NiPoint3 landNormal{ 0.0f, 0.0f, 1.0f };
+
         if (!cell->IsInteriorCell() && tes) {
-            float landZ = 0.0f;
-            if (!tes->GetLandHeight(a_xyPos, landZ) || landZ >= waterZ - 20.0f) {
+            hasLandZ = tes->GetLandHeight(a_xyPos, landZ);
+            if (hasLandZ && landZ >= waterZ - 20.0f) {
                 return result;
             }
 
-            // Compute analytical seabed slope normal from 2 nearby terrain samples
-            RE::NiPoint3 normal{ 0.0f, 0.0f, 1.0f };
-            float zX = landZ;
-            float zY = landZ;
-            constexpr float eps = 24.0f;
-            if (tes->GetLandHeight({ a_xyPos.x + eps, a_xyPos.y, landZ }, zX) &&
-                tes->GetLandHeight({ a_xyPos.x, a_xyPos.y + eps, landZ }, zY)) {
-                const float dzdx = (zX - landZ) / eps;
-                const float dzdy = (zY - landZ) / eps;
-                normal = { -dzdx, -dzdy, 1.0f };
-                const float len = std::sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
-                if (len > 0.001f) {
-                    normal.x /= len;
-                    normal.y /= len;
-                    normal.z /= len;
+            if (hasLandZ) {
+                float zX = landZ;
+                float zY = landZ;
+                constexpr float eps = 24.0f;
+                if (tes->GetLandHeight({ a_xyPos.x + eps, a_xyPos.y, landZ }, zX) &&
+                    tes->GetLandHeight({ a_xyPos.x, a_xyPos.y + eps, landZ }, zY)) {
+                    const float dzdx = (zX - landZ) / eps;
+                    const float dzdy = (zY - landZ) / eps;
+                    landNormal = { -dzdx, -dzdy, 1.0f };
+                    const float len = std::sqrt(landNormal.x * landNormal.x + landNormal.y * landNormal.y + landNormal.z * landNormal.z);
+                    if (len > 0.001f) {
+                        landNormal.x /= len;
+                        landNormal.y /= len;
+                        landNormal.z /= len;
+                    }
                 }
             }
-
-            result.valid = true;
-            result.waterZ = waterZ;
-            result.seabedZ = landZ;
-            result.depth = waterZ - landZ;
-            result.normal = normal;
-            result.hitViaHavok = false;
-            return result;
         }
 
-        // For interior cells (caves, Blackreach, dungeons), use Havok downward raycast
+        // Also fire downward Havok raycast (required for interiors, and cross-checks exterior seabed floor)
+        float havokZ = 0.0f;
+        bool hasHavokZ = false;
+        RE::NiPoint3 havokNormal{ 0.0f, 0.0f, 1.0f };
+
         if (auto* bhkWorld = cell->GetbhkWorld()) {
             const float scale = RE::bhkWorld::GetWorldScale();
             const float startZ = waterZ - 12.0f;
@@ -138,16 +137,47 @@ namespace YngolsWake
                     if (normal.z < 0.0f) {
                         normal = { -normal.x, -normal.y, -normal.z };
                     }
-
-                    result.valid = true;
-                    result.waterZ = waterZ;
-                    result.seabedZ = hitZ;
-                    result.depth = waterZ - hitZ;
-                    result.normal = normal;
-                    result.hitViaHavok = true;
-                    return result;
+                    havokZ = hitZ;
+                    havokNormal = normal;
+                    hasHavokZ = true;
                 }
             }
+        }
+
+        if (hasLandZ && hasHavokZ) {
+            // If Havok hits lower than or within 15u of terrain, trust Havok; otherwise trust terrain heightfield
+            const bool useHavok = (havokZ <= landZ + 15.0f);
+            result.valid = true;
+            result.waterZ = waterZ;
+            result.landZ = landZ;
+            result.havokZ = havokZ;
+            result.seabedZ = useHavok ? havokZ : landZ;
+            result.depth = waterZ - result.seabedZ;
+            result.normal = useHavok ? havokNormal : landNormal;
+            result.hitViaHavok = useHavok;
+            return result;
+        }
+
+        if (hasLandZ) {
+            result.valid = true;
+            result.waterZ = waterZ;
+            result.landZ = landZ;
+            result.seabedZ = landZ;
+            result.depth = waterZ - landZ;
+            result.normal = landNormal;
+            result.hitViaHavok = false;
+            return result;
+        }
+
+        if (hasHavokZ) {
+            result.valid = true;
+            result.waterZ = waterZ;
+            result.havokZ = havokZ;
+            result.seabedZ = havokZ;
+            result.depth = waterZ - havokZ;
+            result.normal = havokNormal;
+            result.hitViaHavok = true;
+            return result;
         }
 
         return result;

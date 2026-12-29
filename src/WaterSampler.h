@@ -9,6 +9,8 @@ namespace YngolsWake
         bool valid = false;
         float waterZ = 0.0f;
         float seabedZ = 0.0f;
+        float landZ = 0.0f;
+        float havokZ = 0.0f;
         float depth = 0.0f;
         RE::NiPoint3 normal{ 0.0f, 0.0f, 1.0f };
         bool hitViaHavok = false;

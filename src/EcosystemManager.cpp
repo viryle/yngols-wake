@@ -252,18 +252,26 @@ namespace YngolsWake
                     if (loggedSpawns < 8) {
                         ++loggedSpawns;
                         float refZ = pos.z;
+                        float nodeZ = 0.0f;
                         if (auto r = handle.get()) {
                             refZ = r->GetPosition().z;
+                            if (auto* n = r->Get3D()) {
+                                nodeZ = n->world.translate.z;
+                            }
                         }
+                        const auto* p = RE::PlayerCharacter::GetSingleton();
+                        const float playerZ = p ? p->GetPosition().z : 0.0f;
                         logger::info(
-                            "FloraSpawn #{}: interior={} waterZ={:.1f} seabedZ={:.1f} spawnZ={:.1f} refZ={:.1f} scale={:.2f} model={}",
+                            "FloraSpawn #{}: playerZ={:.1f} waterZ={:.1f} landZ={:.1f} havokZ={:.1f} usedHavok={} spawnZ={:.1f} refZ={:.1f} nodeZ={:.1f} model={}",
                             loggedSpawns,
-                            a_cell->IsInteriorCell(),
+                            playerZ,
                             sample.waterZ,
-                            sample.seabedZ,
+                            sample.landZ,
+                            sample.havokZ,
+                            sample.hitViaHavok,
                             pos.z,
                             refZ,
-                            scale,
+                            nodeZ,
                             asset->modelPath);
                     }
                 }

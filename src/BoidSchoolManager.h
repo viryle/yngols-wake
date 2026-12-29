@@ -38,6 +38,7 @@ namespace YngolsWake
             RE::NiPoint3 pos{ 0.0f, 0.0f, 0.0f };
             RE::NiPoint3 vel{ 40.0f, 0.0f, 0.0f };
             float swimPhase = 0.0f;
+            bool collisionDisabled = false;
             RE::TESBoundObject* catchReward = nullptr;
         };
 

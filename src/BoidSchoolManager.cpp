@@ -373,6 +373,10 @@ namespace YngolsWake
 
                 // Move visual 3D directly via NiAVObject (zero Havok stall, immune to CritterFish.psc drift)
                 if (auto* node = refPtr->Get3D()) {
+                    if (!f.collisionDisabled) {
+                        node->SetCollisionLayer(RE::COL_LAYER::kNonCollidable);
+                        f.collisionDisabled = true;
+                    }
                     node->local.translate = f.pos;
                     node->local.rotate.SetEulerAnglesXYZ(pitch, 0.0f, yaw);
                     RE::NiUpdateData updateData{};
