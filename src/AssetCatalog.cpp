@@ -423,7 +423,8 @@ namespace YngolsWake
             return;
         }
 
-        // 1. Add explicit FormID entries first
+        // 1. Add explicit FormID entries first (e.g., script-free STAT fish from YngolsWake.esl)
+        std::array<bool, static_cast<std::size_t>(AssetCategory::Count)> hasExplicit{};
         for (const auto& [cat, spec] : _explicitSpecs) {
             if (auto* bo = LookupBoundObject(spec)) {
                 AssetEntry entry;
@@ -431,11 +432,18 @@ namespace YngolsWake
                 if (auto* model = bo->As<RE::TESModel>(); model && model->GetModel()) {
                     entry.modelPath = model->GetModel();
                 }
+                entry.minScale = 0.85f;
+                entry.maxScale = 1.20f;
                 _pools[static_cast<std::size_t>(cat)].push_back(std::move(entry));
+                hasExplicit[static_cast<std::size_t>(cat)] = true;
             } else {
                 logger::debug("Explicit form '{}' not found (optional plugin missing?).", spec);
             }
         }
+
+        auto isFishCategory = [](AssetCategory c) noexcept {
+            return c == AssetCategory::FishCold || c == AssetCategory::FishFreshwater || c == AssetCategory::FishCave;
+        };
 
         // 2. Scan loaded forms by model path against discovery rules
         auto tryAddForm = [&](RE::TESBoundObject* bo, std::string_view typeTag, const char* rawModel) {
@@ -455,6 +463,10 @@ namespace YngolsWake
             const float maxExtent = std::max({ bx, by, bz });
 
             for (const auto& rule : _rules) {
+                // Never mix scripted CritterFish ACTIs into fish pools when clean STAT fish are loaded
+                if (isFishCategory(rule.category) && hasExplicit[static_cast<std::size_t>(rule.category)]) {
+                    continue;
+                }
                 auto& pool = _pools[static_cast<std::size_t>(rule.category)];
                 if (pool.size() >= rule.maxMatches) {
                     continue;

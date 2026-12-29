@@ -166,5 +166,23 @@
       "max_matches": 12
     }
   ],
-  "explicit_forms": {}
+  "explicit_forms": {
+    "FishFreshwater": [
+      "YngolsWake.esl|0x000800",
+      "YngolsWake.esl|0x000801",
+      "YngolsWake.esl|0x000802",
+      "YngolsWake.esl|0x000803",
+      "YngolsWake.esl|0x000804"
+    ],
+    "FishCold": [
+      "YngolsWake.esl|0x000803",
+      "YngolsWake.esl|0x000804",
+      "YngolsWake.esl|0x000805"
+    ],
+    "FishCave": [
+      "YngolsWake.esl|0x000800",
+      "YngolsWake.esl|0x000801",
+      "YngolsWake.esl|0x000802"
+    ]
+  }
 }

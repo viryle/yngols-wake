@@ -144,28 +144,25 @@ namespace YngolsWake
             }
         }
 
-        if (hasLandZ && hasHavokZ) {
-            // If Havok hits lower than or within 15u of terrain, trust Havok; otherwise trust terrain heightfield
-            const bool useHavok = (havokZ <= landZ + 15.0f);
+        if (!cell->IsInteriorCell()) {
+            // Exterior cells MUST have a valid terrain heightfield sample — never fall back to stray mid-water Havok hits
+            if (!hasLandZ) {
+                return result;
+            }
+            // If Havok hit something significantly above or below the terrain floor (docks, floating planes, cliffs), skip this point
+            if (hasHavokZ && std::abs(havokZ - landZ) > 35.0f) {
+                return result;
+            }
+
+            const float finalZ = hasHavokZ ? std::min(landZ, havokZ) : landZ;
             result.valid = true;
             result.waterZ = waterZ;
             result.landZ = landZ;
             result.havokZ = havokZ;
-            result.seabedZ = useHavok ? havokZ : landZ;
-            result.depth = waterZ - result.seabedZ;
-            result.normal = useHavok ? havokNormal : landNormal;
-            result.hitViaHavok = useHavok;
-            return result;
-        }
-
-        if (hasLandZ) {
-            result.valid = true;
-            result.waterZ = waterZ;
-            result.landZ = landZ;
-            result.seabedZ = landZ;
-            result.depth = waterZ - landZ;
-            result.normal = landNormal;
-            result.hitViaHavok = false;
+            result.seabedZ = finalZ;
+            result.depth = waterZ - finalZ;
+            result.normal = hasHavokZ ? havokNormal : landNormal;
+            result.hitViaHavok = hasHavokZ;
             return result;
         }
 
