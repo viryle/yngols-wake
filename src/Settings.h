@@ -15,15 +15,15 @@ namespace YngolsWake
         // [Flora]
         bool enableFlora = true;
         float floraTileSize = 640.0f;
-        int maxFloraPerTile = 6;
+        int maxFloraPerTile = 12;
         float floraDensity = 1.0f;
-        int maxActiveFlora = 140;
+        int maxActiveFlora = 240;
 
         // [Clutter]
         bool enableClutter = true;
-        int maxClutterPerTile = 3;
+        int maxClutterPerTile = 6;
         float clutterDensity = 1.0f;
-        int maxActiveClutter = 60;
+        int maxActiveClutter = 110;
 
         // [Wrecks]
         bool enableWrecks = true;

@@ -59,6 +59,8 @@ namespace YngolsWake
 
         if (auto refPtr = handle.get()) {
             auto* ref = refPtr.get();
+            _liveIds.insert(ref->GetFormID());
+
             const float clampedScale = std::clamp(a_scale, 0.25f, 3.0f);
             ref->SetPosition(a_position);
             ref->SetAngle(a_rotationRad);
@@ -94,6 +96,7 @@ namespace YngolsWake
         }
 
         if (auto refPtr = a_handle.get()) {
+            _liveIds.erase(refPtr->GetFormID());
             refPtr->Disable();
             _pendingDelete.push_back(PendingDelete{
                 a_handle,
@@ -161,7 +164,67 @@ namespace YngolsWake
 
     void ReferencePool::ResetTracking()
     {
+        _liveIds.clear();
         _pendingSync.clear();
         _pendingDelete.clear();
+    }
+
+    void ReferencePool::OnSave(SKSE::SerializationInterface* a_intfc)
+    {
+        if (!a_intfc) return;
+        const auto& pool = GetSingleton();
+        const std::uint32_t count = static_cast<std::uint32_t>(pool._liveIds.size());
+        if (!a_intfc->OpenRecord('REFS', 1)) {
+            return;
+        }
+        a_intfc->WriteRecordData(&count, sizeof(count));
+        for (const auto id : pool._liveIds) {
+            a_intfc->WriteRecordData(&id, sizeof(id));
+        }
+    }
+
+    void ReferencePool::OnLoad(SKSE::SerializationInterface* a_intfc)
+    {
+        if (!a_intfc) return;
+        std::uint32_t type = 0;
+        std::uint32_t version = 0;
+        std::uint32_t length = 0;
+        std::vector<RE::FormID> savedIds;
+
+        while (a_intfc->GetNextRecordInfo(type, version, length)) {
+            if (type != 'REFS' || version != 1 || length < sizeof(std::uint32_t)) {
+                continue;
+            }
+            std::uint32_t count = 0;
+            if (!a_intfc->ReadRecordData(&count, sizeof(count))) {
+                continue;
+            }
+            savedIds.reserve(savedIds.size() + count);
+            for (std::uint32_t i = 0; i < count; ++i) {
+                RE::FormID oldId = 0;
+                if (a_intfc->ReadRecordData(&oldId, sizeof(oldId))) {
+                    RE::FormID newId = oldId;
+                    if (a_intfc->ResolveFormID(oldId, newId)) {
+                        savedIds.push_back(newId);
+                    } else if ((oldId & 0xFF000000u) == 0xFF000000u) {
+                        savedIds.push_back(oldId);
+                    }
+                }
+            }
+        }
+
+        if (!savedIds.empty()) {
+            logger::info("Cleaning up {} save-persisted Yngol's Wake references on load.", savedIds.size());
+            if (auto* tasks = SKSE::GetTaskInterface()) {
+                tasks->AddTask([ids = std::move(savedIds)]() {
+                    auto& pool = ReferencePool::GetSingleton();
+                    for (const auto id : ids) {
+                        if (auto* ref = RE::TESForm::LookupByID<RE::TESObjectREFR>(id)) {
+                            pool.QueueDespawn(ref->GetHandle());
+                        }
+                    }
+                });
+            }
+        }
     }
 }

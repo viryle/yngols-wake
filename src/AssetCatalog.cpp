@@ -508,6 +508,11 @@ namespace YngolsWake
                 tryAddForm(stat, "STAT", stat->GetModel());
             }
         }
+        for (auto* tree : dh->GetFormArray<RE::TESObjectTREE>()) {
+            if (tree) {
+                tryAddForm(tree, "TREE", tree->GetModel());
+            }
+        }
         for (auto* flora : dh->GetFormArray<RE::TESFlora>()) {
             if (flora) {
                 tryAddForm(flora, "FLOR", flora->GetModel());
@@ -522,6 +527,10 @@ namespace YngolsWake
             if (cont) {
                 tryAddForm(cont, "CONT", cont->GetModel());
             }
+        }
+
+        if (!hasExplicit[static_cast<std::size_t>(AssetCategory::FishFreshwater)]) {
+            logger::warn("YngolsWake.esl is not enabled! Enable YngolsWake.esl in MO2/Vortex Plugins tab for script-free fish schools.");
         }
 
         // Cross-populate fallbacks so no category is completely starved on minimal load orders

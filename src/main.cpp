@@ -1,4 +1,5 @@
 #include "EcosystemManager.h"
+#include "ReferencePool.h"
 #include "Settings.h"
 
 namespace
@@ -72,6 +73,12 @@ SKSEPluginLoad(const SKSE::LoadInterface* a_skse)
 
     if (auto* messaging = SKSE::GetMessagingInterface()) {
         messaging->RegisterListener(MessageHandler);
+    }
+
+    if (auto* ser = SKSE::GetSerializationInterface()) {
+        ser->SetUniqueID('YNGW');
+        ser->SetSaveCallback(YngolsWake::ReferencePool::OnSave);
+        ser->SetLoadCallback(YngolsWake::ReferencePool::OnLoad);
     }
 
     return true;

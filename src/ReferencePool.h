@@ -24,6 +24,10 @@ namespace YngolsWake
         // Drops tracking state on save load / new game without touching stale refs.
         void ResetTracking();
 
+        // SKSE cosave callbacks: saves active FFxxxxxx IDs and deletes them cleanly on reload.
+        static void OnSave(SKSE::SerializationInterface* a_intfc);
+        static void OnLoad(SKSE::SerializationInterface* a_intfc);
+
         std::size_t PendingDespawnCount() const { return _pendingDelete.size(); }
 
     private:
@@ -42,6 +46,7 @@ namespace YngolsWake
             std::chrono::steady_clock::time_point disabledAt;
         };
 
+        std::unordered_set<RE::FormID> _liveIds;
         std::vector<PendingSync> _pendingSync;
         std::vector<PendingDelete> _pendingDelete;
     };

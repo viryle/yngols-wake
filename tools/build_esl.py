@@ -77,8 +77,8 @@ def build_esl(out_path: Path) -> None:
         make_subrecord(b"MAST", make_cstring("Skyrim.esm")),
         make_subrecord(b"DATA", struct.pack("<Q", 0)),
     ]
-    # Flags: 0x00000200 = ESL (Light Master)
-    tes4 = make_record(b"TES4", 0, 0x00000200, tes4_subs)
+    # Flags: 0x00000201 = ESM + ESL (Light Master)
+    tes4 = make_record(b"TES4", 0, 0x00000201, tes4_subs)
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_bytes(tes4 + stat_grup)
