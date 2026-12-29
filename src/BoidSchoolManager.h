@@ -4,10 +4,12 @@
 
 namespace YngolsWake
 {
-    class BoidSchoolManager
+    class BoidSchoolManager : public RE::BSTEventSink<RE::InputEvent*>
     {
     public:
         static BoidSchoolManager& GetSingleton();
+
+        void Initialize();
 
         // Spawns new fish schools around valid underwater points and despawns distant ones. Main thread only.
         void ManageSchools(RE::PlayerCharacter* a_player, std::uint32_t a_worldFormID);
@@ -15,7 +17,12 @@ namespace YngolsWake
         // Per-frame 3D boids steering update. Main thread only.
         void UpdateBoids(float a_delta, RE::PlayerCharacter* a_player);
 
-        // Handles player activating a boid fish when bCatchableFish is enabled. Returns true if handled.
+        // Handles player pressing Activate (E / controller A) while aiming at a boid fish.
+        RE::BSEventNotifyControl ProcessEvent(
+            RE::InputEvent* const* a_event,
+            RE::BSTEventSource<RE::InputEvent*>*) override;
+
+        // Legacy TESActivateEvent hook (no-op now that vanilla Havok activation is blocked on boid fish).
         bool HandleActivate(RE::TESObjectREFR* a_activated, RE::TESObjectREFR* a_activator);
 
         void DespawnAll();
@@ -50,8 +57,10 @@ namespace YngolsWake
             float a_seabedZ,
             BiomeType a_biome,
             std::uint64_t a_seed);
+        void TryCatchFishUnderCrosshair();
 
         std::vector<FishSchool> _schools;
         std::uint64_t _spawnCounter = 1;
+        bool _inputRegistered = false;
     };
 }

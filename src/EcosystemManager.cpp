@@ -38,6 +38,7 @@ namespace YngolsWake
         }
 
         AssetCatalog::GetSingleton().Initialize();
+        BoidSchoolManager::GetSingleton().Initialize();
 
         if (auto* events = RE::ScriptEventSourceHolder::GetSingleton()) {
             events->AddEventSink<RE::TESActivateEvent>(this);
@@ -246,6 +247,25 @@ namespace YngolsWake
                 if (auto handle = ReferencePool::GetSingleton().Spawn(asset->form, pos, rot, scale)) {
                     a_tile.floraRefs.push_back(handle);
                     ++_activeFloraCount;
+
+                    static int loggedSpawns = 0;
+                    if (loggedSpawns < 8) {
+                        ++loggedSpawns;
+                        float refZ = pos.z;
+                        if (auto r = handle.get()) {
+                            refZ = r->GetPosition().z;
+                        }
+                        logger::info(
+                            "FloraSpawn #{}: interior={} waterZ={:.1f} seabedZ={:.1f} spawnZ={:.1f} refZ={:.1f} scale={:.2f} model={}",
+                            loggedSpawns,
+                            a_cell->IsInteriorCell(),
+                            sample.waterZ,
+                            sample.seabedZ,
+                            pos.z,
+                            refZ,
+                            scale,
+                            asset->modelPath);
+                    }
                 }
             }
         }

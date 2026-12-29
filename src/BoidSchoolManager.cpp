@@ -47,6 +47,18 @@ namespace YngolsWake
         return instance;
     }
 
+    void BoidSchoolManager::Initialize()
+    {
+        if (_inputRegistered) {
+            return;
+        }
+        if (auto* inputMgr = RE::BSInputDeviceManager::GetSingleton()) {
+            inputMgr->AddEventSink(this);
+            _inputRegistered = true;
+            logger::info("BoidSchoolManager registered Activate input sink for crosshair fish catching.");
+        }
+    }
+
     void BoidSchoolManager::ManageSchools(RE::PlayerCharacter* a_player, std::uint32_t a_worldFormID)
     {
         const auto& cfg = Settings::GetSingleton();
@@ -158,7 +170,9 @@ namespace YngolsWake
 
         const float baseHeading = rng.Range(0.0f, 2.0f * kPi);
         const float yawOffset = cfg.fishYawOffsetDeg * kDegToRad;
-        const bool blockActivation = !cfg.catchableFish;
+        // Always block vanilla Havok activation so CritterFish.psc never creates ghost E prompts in empty water;
+        // catching is handled directly against live boid positions via crosshair raycast on Activate.
+        constexpr bool blockActivation = true;
 
         for (int i = 0; i < count; ++i) {
             const RE::NiPoint3 spawnPos{
@@ -357,19 +371,8 @@ namespace YngolsWake
                 const float yaw = std::atan2(f.vel.x, f.vel.y) + yawOffsetRad + wiggle;
                 const float pitch = std::clamp(-std::atan2(f.vel.z, std::max(horizSpeed, 1.0f)), -0.45f, 0.45f);
 
-                // Sync visual mesh and activation hitbox cleanly:
-                // - Within 380 units of player: use Update3DPosition(false) so the E-prompt hitbox
-                //   stays 100% locked onto the visible fish (no ghost prompts, no warp broadphase lag).
-                // - Beyond 380 units: lightweight direct NiAVObject transform (zero Havok cost).
-                refPtr->SetPosition(f.pos);
-                refPtr->SetAngle({ pitch, 0.0f, yaw });
-
-                constexpr float closeSyncSq = 380.0f * 380.0f;
-                if (pDistSq <= closeSyncSq && cfg.catchableFish) {
-                    if (refPtr->Is3DLoaded()) {
-                        refPtr->Update3DPosition(false);
-                    }
-                } else if (auto* node = refPtr->Get3D()) {
+                // Move visual 3D directly via NiAVObject (zero Havok stall, immune to CritterFish.psc drift)
+                if (auto* node = refPtr->Get3D()) {
                     node->local.translate = f.pos;
                     node->local.rotate.SetEulerAnglesXYZ(pitch, 0.0f, yaw);
                     RE::NiUpdateData updateData{};
@@ -379,29 +382,123 @@ namespace YngolsWake
         }
     }
 
-    bool BoidSchoolManager::HandleActivate(RE::TESObjectREFR* a_activated, RE::TESObjectREFR* a_activator)
+    RE::BSEventNotifyControl BoidSchoolManager::ProcessEvent(
+        RE::InputEvent* const* a_event,
+        RE::BSTEventSource<RE::InputEvent*>*)
     {
-        if (!a_activated || !a_activator || !Settings::GetSingleton().catchableFish) {
-            return false;
-        }
-        auto* player = RE::PlayerCharacter::GetSingleton();
-        if (!player || a_activator != player) {
-            return false;
+        if (!a_event || !Settings::GetSingleton().catchableFish || _schools.empty()) {
+            return RE::BSEventNotifyControl::kContinue;
         }
 
-        const auto targetId = a_activated->GetFormID();
+        auto* ui = RE::UI::GetSingleton();
+        if (ui && (ui->GameIsPaused() || ui->IsApplicationMenuOpen() || ui->IsItemMenuOpen())) {
+            return RE::BSEventNotifyControl::kContinue;
+        }
+
+        auto* userEvents = RE::UserEvents::GetSingleton();
+        if (!userEvents) {
+            return RE::BSEventNotifyControl::kContinue;
+        }
+
+        for (auto* ev = *a_event; ev; ev = ev->next) {
+            if (ev->eventType != RE::INPUT_EVENT_TYPE::kButton) {
+                continue;
+            }
+            auto* btn = ev->AsButtonEvent();
+            if (!btn || !btn->IsDown()) {
+                continue;
+            }
+            if (btn->QUserEvent() == userEvents->activate) {
+                if (auto* tasks = SKSE::GetTaskInterface()) {
+                    tasks->AddTask([this]() {
+                        TryCatchFishUnderCrosshair();
+                    });
+                }
+                break;
+            }
+        }
+
+        return RE::BSEventNotifyControl::kContinue;
+    }
+
+    void BoidSchoolManager::TryCatchFishUnderCrosshair()
+    {
+        if (_schools.empty() || !Settings::GetSingleton().catchableFish) {
+            return;
+        }
+
+        auto* player = RE::PlayerCharacter::GetSingleton();
+        auto* camera = RE::PlayerCamera::GetSingleton();
+        if (!player || !camera || !camera->cameraRoot) {
+            return;
+        }
+
+        // Only catch when player is in/near water
+        if (!WaterSampler::IsPlayerNearWater(player, 260.0f)) {
+            return;
+        }
+
+        const RE::NiPoint3 camPos = camera->cameraRoot->world.translate;
+        const auto& rot = camera->cameraRoot->world.rotate;
+        // Skyrim camera forward axis is column 1 (+Y)
+        const RE::NiPoint3 camForward = NormalizeSafe({ rot.entry[0][1], rot.entry[1][1], rot.entry[2][1] });
+
+        constexpr float maxCatchDist = 230.0f;
+        constexpr float maxCatchDistSq = maxCatchDist * maxCatchDist;
+        constexpr float minCosAngle = 0.91f; // ~24 degree cone around crosshair
+
+        FishSchool* bestSchool = nullptr;
+        std::size_t bestIndex = 0;
+        float bestScore = 1e9f;
+
         for (auto& school : _schools) {
-            for (auto it = school.fish.begin(); it != school.fish.end(); ++it) {
-                if (it->refFormID == targetId) {
-                    if (it->catchReward) {
-                        player->AddObjectToContainer(it->catchReward, nullptr, 1, nullptr);
-                    }
-                    ReferencePool::GetSingleton().QueueDespawn(it->handle);
-                    school.fish.erase(it);
-                    return true;
+            for (std::size_t i = 0; i < school.fish.size(); ++i) {
+                const auto& f = school.fish[i];
+                const RE::NiPoint3 toFish{
+                    f.pos.x - camPos.x,
+                    f.pos.y - camPos.y,
+                    f.pos.z - camPos.z
+                };
+                const float dSq = LengthSq(toFish);
+                if (dSq < 1.0f || dSq > maxCatchDistSq) {
+                    continue;
+                }
+                const float dist = std::sqrt(dSq);
+                const float cosAng = (toFish.x * camForward.x + toFish.y * camForward.y + toFish.z * camForward.z) / dist;
+                if (cosAng < minCosAngle) {
+                    continue;
+                }
+
+                // Prefer fish closest to center of crosshair and nearest to player
+                const float score = dist * (1.5f - cosAng);
+                if (score < bestScore) {
+                    bestScore = score;
+                    bestSchool = &school;
+                    bestIndex = i;
                 }
             }
         }
+
+        if (!bestSchool) {
+            return;
+        }
+
+        const auto caught = bestSchool->fish[bestIndex];
+        if (caught.catchReward) {
+            player->AddObjectToContainer(caught.catchReward, nullptr, 1, nullptr);
+            const char* itemName = caught.catchReward->GetName();
+            if (itemName && itemName[0] != '\0') {
+                const std::string msg = std::format("Caught {}", itemName);
+                RE::DebugNotification(msg.c_str());
+            }
+        }
+
+        ReferencePool::GetSingleton().QueueDespawn(caught.handle);
+        bestSchool->fish.erase(bestSchool->fish.begin() + static_cast<std::ptrdiff_t>(bestIndex));
+    }
+
+    bool BoidSchoolManager::HandleActivate(RE::TESObjectREFR*, RE::TESObjectREFR*)
+    {
         return false;
     }
 

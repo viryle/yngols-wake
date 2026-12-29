@@ -27,12 +27,22 @@ namespace YngolsWake
         std::size_t PendingDespawnCount() const { return _pendingDelete.size(); }
 
     private:
+        struct PendingSync
+        {
+            RE::ObjectRefHandle handle;
+            RE::NiPoint3 pos;
+            RE::NiPoint3 rot;
+            float scale = 1.0f;
+            std::chrono::steady_clock::time_point spawnedAt;
+        };
+
         struct PendingDelete
         {
             RE::ObjectRefHandle handle;
             std::chrono::steady_clock::time_point disabledAt;
         };
 
+        std::vector<PendingSync> _pendingSync;
         std::vector<PendingDelete> _pendingDelete;
     };
 }

@@ -8,7 +8,7 @@
       "min_scale": 0.45,
       "max_scale": 0.80,
       "z_offset": -5.0,
-      "max_bound_size": 145.0,
+      "max_bound_size": 210.0,
       "max_matches": 16
     },
     {
@@ -19,7 +19,7 @@
       "min_scale": 0.50,
       "max_scale": 0.85,
       "z_offset": -5.0,
-      "max_bound_size": 155.0,
+      "max_bound_size": 210.0,
       "max_matches": 16
     },
     {
@@ -30,7 +30,7 @@
       "min_scale": 0.55,
       "max_scale": 0.90,
       "z_offset": -5.0,
-      "max_bound_size": 165.0,
+      "max_bound_size": 210.0,
       "max_matches": 16
     },
     {
@@ -41,7 +41,7 @@
       "min_scale": 0.50,
       "max_scale": 0.85,
       "z_offset": -4.0,
-      "max_bound_size": 130.0,
+      "max_bound_size": 160.0,
       "max_matches": 14
     },
     {
@@ -52,7 +52,7 @@
       "min_scale": 0.30,
       "max_scale": 0.60,
       "z_offset": -10.0,
-      "max_bound_size": 160.0,
+      "max_bound_size": 190.0,
       "max_matches": 12
     },
     {
@@ -63,7 +63,7 @@
       "min_scale": 0.45,
       "max_scale": 0.80,
       "z_offset": -5.0,
-      "max_bound_size": 190.0,
+      "max_bound_size": 220.0,
       "max_matches": 14
     },
     {
@@ -74,7 +74,7 @@
       "min_scale": 0.45,
       "max_scale": 0.80,
       "z_offset": -3.0,
-      "max_bound_size": 120.0,
+      "max_bound_size": 150.0,
       "max_matches": 10
     },
     {
@@ -85,7 +85,7 @@
       "min_scale": 0.85,
       "max_scale": 0.95,
       "z_offset": -10.0,
-      "max_bound_size": 420.0,
+      "max_bound_size": 560.0,
       "max_matches": 8
     },
     {

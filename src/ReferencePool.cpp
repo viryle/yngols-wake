@@ -51,7 +51,7 @@ namespace YngolsWake
             nullptr,
             {},
             false,
-            true);
+            false);
 
         if (!handle) {
             return {};
@@ -60,6 +60,8 @@ namespace YngolsWake
         if (auto refPtr = handle.get()) {
             auto* ref = refPtr.get();
             const float clampedScale = std::clamp(a_scale, 0.25f, 3.0f);
+            ref->SetPosition(a_position);
+            ref->SetAngle(a_rotationRad);
             ref->SetScale(clampedScale);
 
             if (a_blockActivation) {
@@ -71,6 +73,14 @@ namespace YngolsWake
                     node->local.scale = clampedScale;
                 }
                 ref->Update3DPosition(true);
+            } else {
+                _pendingSync.push_back(PendingSync{
+                    handle,
+                    a_position,
+                    a_rotationRad,
+                    clampedScale,
+                    std::chrono::steady_clock::now()
+                });
             }
         }
 
@@ -94,11 +104,37 @@ namespace YngolsWake
 
     void ReferencePool::TickCleanup()
     {
+        const auto now = std::chrono::steady_clock::now();
+
+        // Flush pending async-3D ground snaps once 3D finishes loading
+        if (!_pendingSync.empty()) {
+            auto sit = _pendingSync.begin();
+            while (sit != _pendingSync.end()) {
+                const float ageSec = std::chrono::duration<float>(now - sit->spawnedAt).count();
+                auto refPtr = sit->handle.get();
+                if (!refPtr || refPtr->IsDisabled() || ageSec > 10.0f) {
+                    sit = _pendingSync.erase(sit);
+                    continue;
+                }
+                if (refPtr->Is3DLoaded()) {
+                    refPtr->SetPosition(sit->pos);
+                    refPtr->SetAngle(sit->rot);
+                    refPtr->SetScale(sit->scale);
+                    if (auto* node = refPtr->Get3D()) {
+                        node->local.scale = sit->scale;
+                    }
+                    refPtr->Update3DPosition(true);
+                    sit = _pendingSync.erase(sit);
+                } else {
+                    ++sit;
+                }
+            }
+        }
+
         if (_pendingDelete.empty()) {
             return;
         }
 
-        const auto now = std::chrono::steady_clock::now();
         auto it = _pendingDelete.begin();
         while (it != _pendingDelete.end()) {
             const float elapsedSec = std::chrono::duration<float>(now - it->disabledAt).count();
@@ -121,6 +157,7 @@ namespace YngolsWake
 
     void ReferencePool::ResetTracking()
     {
+        _pendingSync.clear();
         _pendingDelete.clear();
     }
 }
