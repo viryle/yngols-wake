@@ -49,7 +49,7 @@ namespace YngolsWake
 
     void BoidSchoolManager::Initialize()
     {
-        if (_inputRegistered) {
+        if (_inputRegistered || !Settings::GetSingleton().catchableFish) {
             return;
         }
         if (auto* inputMgr = RE::BSInputDeviceManager::GetSingleton()) {
@@ -59,7 +59,10 @@ namespace YngolsWake
         }
     }
 
-    void BoidSchoolManager::ManageSchools(RE::PlayerCharacter* a_player, std::uint32_t a_worldFormID)
+    void BoidSchoolManager::ManageSchools(
+        RE::PlayerCharacter* a_player,
+        std::uint32_t a_worldFormID,
+        const std::vector<RE::NiPoint3>& a_coverPoints)
     {
         const auto& cfg = Settings::GetSingleton();
         if (!cfg.enableFishSchools || cfg.maxSchools <= 0 || !a_player) {
@@ -92,27 +95,86 @@ namespace YngolsWake
             return;
         }
 
-        // 2. Try a few candidate points in the water around the player to spawn 1 new school per tick
+        // 2. Spawn new schools out in the underwater fog band (1150..fishSpawnRadius)
+        //    and avoid spawning inside the player's close forward view cone so fish never pop in on top of you.
         DeterministicRng rng(DeterministicRng::HashTile(
             a_worldFormID,
             static_cast<std::int32_t>(playerPos.x / 256.0f),
             static_cast<std::int32_t>(playerPos.y / 256.0f),
             static_cast<std::uint32_t>(_spawnCounter++)));
 
-        for (int attempt = 0; attempt < 6; ++attempt) {
-            const float angle = rng.Range(0.0f, 2.0f * kPi);
-            const float dist = rng.Range(350.0f, cfg.fishSpawnRadius);
-            const RE::NiPoint3 candidate{
-                playerPos.x + std::cos(angle) * dist,
-                playerPos.y + std::sin(angle) * dist,
-                playerPos.z
-            };
+        RE::NiPoint3 camForward{ 0.0f, 1.0f, 0.0f };
+        bool hasCamForward = false;
+        if (auto* camera = RE::PlayerCamera::GetSingleton(); camera && camera->cameraRoot) {
+            const auto& r = camera->cameraRoot->world.rotate;
+            const RE::NiPoint3 fwd{ r.entry[0][1], r.entry[1][1], 0.0f };
+            const float len = std::sqrt(fwd.x * fwd.x + fwd.y * fwd.y);
+            if (len > 0.01f) {
+                camForward = { fwd.x / len, fwd.y / len, 0.0f };
+                hasCamForward = true;
+            }
+        }
+
+        const float maxDist = std::max(cfg.fishSpawnRadius, 2000.0f);
+        int spawnedThisTick = 0;
+        for (int attempt = 0; attempt < 20 && spawnedThisTick < 2 && static_cast<int>(_schools.size()) < cfg.maxSchools; ++attempt) {
+            const bool allowCloserBehind = (attempt >= 15);
+            const float minDist = allowCloserBehind ? 1050.0f : 1400.0f;
+
+            RE::NiPoint3 candidate{};
+            bool pickedCover = false;
+            // ~45% of attempts congregate around nearby sunken wrecks or kelp groves (still respecting fog distance)
+            if (!a_coverPoints.empty() && rng.Chance(0.45f)) {
+                const auto& cp = a_coverPoints[static_cast<std::size_t>(rng.RangeInt(0, static_cast<int>(a_coverPoints.size()) - 1))];
+                candidate = {
+                    cp.x + rng.Range(-140.0f, 140.0f),
+                    cp.y + rng.Range(-140.0f, 140.0f),
+                    playerPos.z
+                };
+                const float cdx = candidate.x - playerPos.x;
+                const float cdy = candidate.y - playerPos.y;
+                const float cDist = std::sqrt(cdx * cdx + cdy * cdy);
+                if (cDist >= minDist && cDist <= maxDist) {
+                    bool viewOk = true;
+                    if (hasCamForward && cDist > 1.0f) {
+                        const float forwardDot = (cdx / cDist) * camForward.x + (cdy / cDist) * camForward.y;
+                        if ((allowCloserBehind && forwardDot > -0.15f) || (forwardDot > 0.25f && cDist < 1650.0f)) {
+                            viewOk = false;
+                        }
+                    }
+                    pickedCover = viewOk;
+                }
+            }
+
+            if (!pickedCover) {
+                const float angle = rng.Range(0.0f, 2.0f * kPi);
+                const float dist = rng.Range(minDist, maxDist);
+                const float dirX = std::cos(angle);
+                const float dirY = std::sin(angle);
+
+                if (hasCamForward) {
+                    const float forwardDot = dirX * camForward.x + dirY * camForward.y;
+                    // Never spawn close in front of the player; in front, require deep fog distance (>= 1650u)
+                    if (allowCloserBehind && forwardDot > -0.15f) {
+                        continue;
+                    }
+                    if (forwardDot > 0.25f && dist < 1650.0f) {
+                        continue;
+                    }
+                }
+
+                candidate = {
+                    playerPos.x + dirX * dist,
+                    playerPos.y + dirY * dist,
+                    playerPos.z
+                };
+            }
 
             // Keep schools spread out from each other
             bool tooClose = false;
             for (const auto& s : _schools) {
                 const RE::NiPoint3 d{ s.anchor.x - candidate.x, s.anchor.y - candidate.y, 0.0f };
-                if (LengthSq(d) < 550.0f * 550.0f) {
+                if (LengthSq(d) < 380.0f * 380.0f) {
                     tooClose = true;
                     break;
                 }
@@ -122,13 +184,13 @@ namespace YngolsWake
             }
 
             const auto sample = WaterSampler::SampleSeabed(candidate, cell);
-            if (!sample.valid || sample.depth < std::max(cfg.minWaterDepth, 130.0f)) {
+            if (!sample.valid || sample.depth < std::max(cfg.minWaterDepth, 115.0f)) {
                 continue;
             }
 
             const auto biome = WaterSampler::ClassifyBiome(cell, candidate, sample.depth);
             SpawnSchoolAt(candidate, sample.waterZ, sample.seabedZ, biome, rng.NextU64());
-            break;
+            ++spawnedThisTick;
         }
     }
 
@@ -155,9 +217,35 @@ namespace YngolsWake
             return;
         }
 
-        const int count = rng.RangeInt(cfg.fishPerSchoolMin, cfg.fishPerSchoolMax);
-        const float minZ = a_seabedZ + 38.0f;
-        const float maxZ = std::max(minZ + 20.0f, a_waterZ - 28.0f);
+        const float fullMinZ = a_seabedZ + 38.0f;
+        const float fullMaxZ = std::max(fullMinZ + 20.0f, a_waterZ - 28.0f);
+        const float colH = fullMaxZ - fullMinZ;
+        const float depth = a_waterZ - a_seabedZ;
+
+        // Depth stratification: nimble shallow fry, mid-water schoolers, and larger slow deep cruisers
+        float scaleMult = 1.0f;
+        float speedMult = 1.0f;
+        float minZ = fullMinZ;
+        float maxZ = fullMaxZ;
+        int count = rng.RangeInt(cfg.fishPerSchoolMin, cfg.fishPerSchoolMax);
+
+        if (depth >= 260.0f && rng.Chance(0.30f)) {
+            // Deep cruisers: larger fish patrolling low near the seabed & wrecks
+            scaleMult = 1.28f;
+            speedMult = 0.78f;
+            maxZ = fullMinZ + colH * 0.45f;
+            count = rng.RangeInt(4, 7);
+        } else if (depth < 210.0f || rng.Chance(0.28f)) {
+            // Shallow / upper-water fry: smaller, quicker darting minnows
+            scaleMult = 0.68f;
+            speedMult = 1.18f;
+            minZ = fullMinZ + colH * 0.45f;
+            count = rng.RangeInt(cfg.fishPerSchoolMin + 2, cfg.fishPerSchoolMax + 3);
+        }
+        if (maxZ < minZ + 20.0f) {
+            minZ = fullMinZ;
+            maxZ = fullMaxZ;
+        }
         const float midZ = 0.5f * (minZ + maxZ);
 
         FishSchool school;
@@ -165,6 +253,7 @@ namespace YngolsWake
         school.waterZ = a_waterZ;
         school.minZ = minZ;
         school.maxZ = maxZ;
+        school.speedMult = speedMult;
         school.biome = a_biome;
         school.fish.reserve(static_cast<std::size_t>(count));
 
@@ -183,12 +272,12 @@ namespace YngolsWake
 
             const float h = baseHeading + rng.Range(-0.4f, 0.4f);
             const RE::NiPoint3 vel{
-                std::sin(h) * cfg.fishSwimSpeed * 0.7f,
-                std::cos(h) * cfg.fishSwimSpeed * 0.7f,
+                std::sin(h) * cfg.fishSwimSpeed * speedMult * 0.7f,
+                std::cos(h) * cfg.fishSwimSpeed * speedMult * 0.7f,
                 rng.Range(-8.0f, 8.0f)
             };
 
-            const float scale = rng.Range(asset->minScale, asset->maxScale);
+            const float scale = rng.Range(asset->minScale, asset->maxScale) * scaleMult;
             const RE::NiPoint3 rot{ 0.0f, 0.0f, h + yawOffset };
 
             auto handle = ReferencePool::GetSingleton().Spawn(asset->form, spawnPos, rot, scale, blockActivation);
@@ -299,15 +388,15 @@ namespace YngolsWake
                     }
                 }
 
-                // 4. Soft anchor tether so school orbits its home water patch
+                // 4. Soft anchor tether so school cruises a wide patrol loop
                 const RE::NiPoint3 toAnchor{
                     school.anchor.x - f.pos.x,
                     school.anchor.y - f.pos.y,
                     0.0f
                 };
                 const float anchorDist = Length(toAnchor);
-                if (anchorDist > 260.0f) {
-                    const float pull = (anchorDist - 260.0f) * 1.05f;
+                if (anchorDist > 420.0f) {
+                    const float pull = (anchorDist - 420.0f) * 0.95f;
                     steer.x += (toAnchor.x / anchorDist) * pull;
                     steer.y += (toAnchor.y / anchorDist) * pull;
                 }
@@ -320,7 +409,9 @@ namespace YngolsWake
                 }
 
                 // 6. Player scatter impulse (lively but still catchable if you chase)
-                float speedCap = maxSpeed;
+                const float schoolMaxSpeed = maxSpeed * school.speedMult;
+                const float schoolMinSpeed = minSpeed * school.speedMult;
+                float speedCap = schoolMaxSpeed;
                 const RE::NiPoint3 away{
                     f.pos.x - playerCenter.x,
                     f.pos.y - playerCenter.y,
@@ -334,7 +425,7 @@ namespace YngolsWake
                     steer.x += (away.x / pDist) * fleeForce;
                     steer.y += (away.y / pDist) * fleeForce;
                     steer.z += (away.z / pDist) * fleeForce * 0.35f;
-                    speedCap = maxSpeed * 1.45f;
+                    speedCap = schoolMaxSpeed * 1.45f;
                 }
 
                 // Integrate velocity
@@ -349,11 +440,11 @@ namespace YngolsWake
                     f.vel.x *= s;
                     f.vel.y *= s;
                     f.vel.z *= s;
-                } else if (spd < minSpeed) {
+                } else if (spd < schoolMinSpeed) {
                     const auto dir = NormalizeSafe(f.vel);
-                    f.vel.x = dir.x * minSpeed;
-                    f.vel.y = dir.y * minSpeed;
-                    f.vel.z = dir.z * minSpeed;
+                    f.vel.x = dir.x * schoolMinSpeed;
+                    f.vel.y = dir.y * schoolMinSpeed;
+                    f.vel.z = dir.z * schoolMinSpeed;
                 }
 
                 // Integrate position and hard-clamp Z inside water column

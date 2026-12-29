@@ -11,8 +11,11 @@ namespace YngolsWake
 
         void Initialize();
 
-        // Spawns new fish schools around valid underwater points and despawns distant ones. Main thread only.
-        void ManageSchools(RE::PlayerCharacter* a_player, std::uint32_t a_worldFormID);
+        // Spawns new fish schools around valid underwater points (preferring wrecks & kelp cover) and despawns distant ones.
+        void ManageSchools(
+            RE::PlayerCharacter* a_player,
+            std::uint32_t a_worldFormID,
+            const std::vector<RE::NiPoint3>& a_coverPoints);
 
         // Per-frame 3D boids steering update. Main thread only.
         void UpdateBoids(float a_delta, RE::PlayerCharacter* a_player);
@@ -48,6 +51,7 @@ namespace YngolsWake
             float waterZ = 0.0f;
             float minZ = 0.0f;
             float maxZ = 0.0f;
+            float speedMult = 1.0f;
             BiomeType biome = BiomeType::Generic;
             std::vector<FishBoid> fish;
         };

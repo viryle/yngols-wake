@@ -73,6 +73,8 @@ namespace YngolsWake
             if (ref->Is3DLoaded()) {
                 if (auto* node = ref->Get3D()) {
                     node->local.scale = clampedScale;
+                    RE::NiUpdateData updateData{};
+                    node->Update(updateData);
                 }
                 ref->Update3DPosition(true);
             } else {
@@ -96,7 +98,12 @@ namespace YngolsWake
         }
 
         if (auto refPtr = a_handle.get()) {
-            _liveIds.erase(refPtr->GetFormID());
+            const auto formID = refPtr->GetFormID();
+            // Safety guard: NEVER disable or delete non-dynamic (vanilla/modded) references
+            if ((formID & 0xFF000000u) != 0xFF000000u) {
+                return;
+            }
+            _liveIds.erase(formID);
             refPtr->Disable();
             _pendingDelete.push_back(PendingDelete{
                 a_handle,
@@ -105,11 +112,13 @@ namespace YngolsWake
         }
     }
 
-    void ReferencePool::TickCleanup()
+    void ReferencePool::UpdateFadeIns(float a_delta)
     {
+        const float dt = std::clamp(a_delta, 0.001f, 0.05f);
         const auto now = std::chrono::steady_clock::now();
 
-        // Flush pending async-3D ground snaps once 3D finishes loading
+        // Catch newly loaded 3D on the very first frame, snap to exact target transform,
+        // and start at 5% scale for a smooth pop-free emergence.
         if (!_pendingSync.empty()) {
             auto sit = _pendingSync.begin();
             while (sit != _pendingSync.end()) {
@@ -120,23 +129,53 @@ namespace YngolsWake
                     continue;
                 }
                 if (refPtr->Is3DLoaded()) {
-                    refPtr->SetPosition(sit->pos);
-                    refPtr->SetAngle(sit->rot);
                     refPtr->SetScale(sit->scale);
                     if (auto* node = refPtr->Get3D()) {
-                        node->local.translate = sit->pos;
                         node->local.scale = sit->scale;
                         RE::NiUpdateData updateData{};
                         node->Update(updateData);
                     }
                     refPtr->Update3DPosition(true);
-                    refPtr->MoveHavok(false);
                     sit = _pendingSync.erase(sit);
                 } else {
                     ++sit;
                 }
             }
         }
+
+        if (!_fadeIns.empty()) {
+            auto fit = _fadeIns.begin();
+            while (fit != _fadeIns.end()) {
+                auto refPtr = fit->handle.get();
+                if (!refPtr || refPtr->IsDisabled()) {
+                    fit = _fadeIns.erase(fit);
+                    continue;
+                }
+                auto* node = refPtr->Get3D();
+                if (!node) {
+                    fit = _fadeIns.erase(fit);
+                    continue;
+                }
+
+                fit->elapsed += dt;
+                const float u = std::clamp(fit->elapsed / fit->duration, 0.0f, 1.0f);
+                const float smooth = u * u * (3.0f - 2.0f * u);
+                node->local.scale = fit->targetScale * (0.05f + 0.95f * smooth);
+                RE::NiUpdateData updateData{};
+                node->Update(updateData);
+
+                if (u >= 1.0f) {
+                    fit = _fadeIns.erase(fit);
+                } else {
+                    ++fit;
+                }
+            }
+        }
+    }
+
+    void ReferencePool::TickCleanup()
+    {
+        const auto now = std::chrono::steady_clock::now();
 
         if (_pendingDelete.empty()) {
             return;
@@ -166,6 +205,7 @@ namespace YngolsWake
     {
         _liveIds.clear();
         _pendingSync.clear();
+        _fadeIns.clear();
         _pendingDelete.clear();
     }
 
@@ -203,10 +243,8 @@ namespace YngolsWake
             for (std::uint32_t i = 0; i < count; ++i) {
                 RE::FormID oldId = 0;
                 if (a_intfc->ReadRecordData(&oldId, sizeof(oldId))) {
-                    RE::FormID newId = oldId;
-                    if (a_intfc->ResolveFormID(oldId, newId)) {
-                        savedIds.push_back(newId);
-                    } else if ((oldId & 0xFF000000u) == 0xFF000000u) {
+                    // Only ever clean up dynamic 0xFFxxxxxx references
+                    if ((oldId & 0xFF000000u) == 0xFF000000u) {
                         savedIds.push_back(oldId);
                     }
                 }

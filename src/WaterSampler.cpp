@@ -205,8 +205,8 @@ namespace YngolsWake
 
             // Tamriel coordinate heuristics (works reliably across all localizations)
             if (ws->GetFormID() == 0x0000003C) {
-                // Northern coastline & Sea of Ghosts
-                if (a_pos.y > 72000.0f) {
+                // Northern coastline & Sea of Ghosts (Solitude coast, Dawnstar, Winterhold, Windhelm northern sea)
+                if (a_pos.y > 60000.0f) {
                     return BiomeType::SeaOfGhosts;
                 }
                 // Eastmarch geothermal volcanic springs
@@ -237,12 +237,12 @@ namespace YngolsWake
             }
         }
 
-        // Also check 4 cardinal offsets at 1400 units so approaching a shoreline starts populating smoothly
+        // Also check 4 cardinal offsets at 3600 units so approaching a shoreline pre-populates well before you dive in
         constexpr std::array<std::pair<float, float>, 4> offsets = { {
-            { 1400.0f, 0.0f },
-            { -1400.0f, 0.0f },
-            { 0.0f, 1400.0f },
-            { 0.0f, -1400.0f }
+            { 3600.0f, 0.0f },
+            { -3600.0f, 0.0f },
+            { 0.0f, 3600.0f },
+            { 0.0f, -3600.0f }
         } };
         for (const auto& [dx, dy] : offsets) {
             RE::NiPoint3 probe{ pos.x + dx, pos.y + dy, pos.z };
@@ -274,9 +274,53 @@ namespace YngolsWake
 
     RE::NiPoint3 WaterSampler::NormalToEulerAngles(const RE::NiPoint3& a_normal, float a_yawRad)
     {
-        // Tilt object gently to follow seabed slope while preserving yaw
-        const float pitch = std::asin(std::clamp(-a_normal.y, -0.7f, 0.7f));
-        const float roll = std::asin(std::clamp(a_normal.x, -0.7f, 0.7f));
-        return { pitch, roll, a_yawRad };
+        // Build a proper orthonormal basis aligned to the seabed normal (clamped to <= 28 deg tilt)
+        // and rotated by a_yawRad, then extract exact Skyrim XYZ Euler angles.
+        RE::NiPoint3 up = a_normal;
+        if (up.z < 0.88f) {
+            // Gently clamp steep normals toward +Z so props don't tip over awkwardly
+            const float horizLen = std::sqrt(up.x * up.x + up.y * up.y);
+            if (horizLen > 0.001f) {
+                constexpr float maxSin = 0.47f; // ~28 deg
+                constexpr float minCos = 0.8826f;
+                up.x = (up.x / horizLen) * maxSin;
+                up.y = (up.y / horizLen) * maxSin;
+                up.z = minCos;
+            } else {
+                up = { 0.0f, 0.0f, 1.0f };
+            }
+        }
+
+        // Desired horizontal forward vector from yaw (Skyrim +Y forward, clockwise yaw)
+        RE::NiPoint3 fwd{ std::sin(a_yawRad), std::cos(a_yawRad), 0.0f };
+        // Right = fwd x up
+        RE::NiPoint3 right{
+            fwd.y * up.z - fwd.z * up.y,
+            fwd.z * up.x - fwd.x * up.z,
+            fwd.x * up.y - fwd.y * up.x
+        };
+        const float rLen = std::sqrt(right.x * right.x + right.y * right.y + right.z * right.z);
+        if (rLen > 0.001f) {
+            right.x /= rLen;
+            right.y /= rLen;
+            right.z /= rLen;
+        } else {
+            right = { 1.0f, 0.0f, 0.0f };
+        }
+        // Re-orthogonalize forward = up x right
+        fwd = {
+            up.y * right.z - up.z * right.y,
+            up.z * right.x - up.x * right.z,
+            up.x * right.y - up.y * right.x
+        };
+
+        RE::NiMatrix3 mat;
+        mat.entry[0][0] = right.x; mat.entry[0][1] = fwd.x; mat.entry[0][2] = up.x;
+        mat.entry[1][0] = right.y; mat.entry[1][1] = fwd.y; mat.entry[1][2] = up.y;
+        mat.entry[2][0] = right.z; mat.entry[2][1] = fwd.z; mat.entry[2][2] = up.z;
+
+        float rx = 0.0f, ry = 0.0f, rz = a_yawRad;
+        mat.ToEulerAnglesXYZ(rx, ry, rz);
+        return { rx, ry, rz };
     }
 }

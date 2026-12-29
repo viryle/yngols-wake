@@ -18,9 +18,12 @@ namespace YngolsWake
         PlantDeep,
         PlantSea,
         PlantCave,
+        PlantKelp,
         ClutterRock,
         ClutterDebris,
         ClutterGlowing,
+        HarvestClam,
+        HarvestBarnacle,
         WreckBoat,
         WreckBarrel,
         WreckCrate,
@@ -39,6 +42,7 @@ namespace YngolsWake
         float minScale = 0.85f;
         float maxScale = 1.25f;
         float zOffset = 0.0f;
+        float boundMinZ = 0.0f;
         float boundHeight = 60.0f;
         RE::TESBoundObject* catchReward = nullptr; // Used for fish categories
     };

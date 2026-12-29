@@ -22,7 +22,7 @@ namespace YngolsWake
         static bool GetWaterHeightAt(const RE::NiPoint3& a_pos, RE::TESObjectCELL* a_fallbackCell, float& a_outWaterZ);
         static SeabedSample SampleSeabed(const RE::NiPoint3& a_xyPos, RE::TESObjectCELL* a_fallbackCell, float a_maxDepth = 4000.0f);
         static BiomeType ClassifyBiome(RE::TESObjectCELL* a_cell, const RE::NiPoint3& a_pos, float a_depth);
-        static bool IsPlayerNearWater(RE::PlayerCharacter* a_player, float a_maxHeightAboveWater = 900.0f);
+        static bool IsPlayerNearWater(RE::PlayerCharacter* a_player, float a_maxHeightAboveWater = 1800.0f);
         static bool IsPlayerUnderwater(RE::PlayerCharacter* a_player);
         static RE::NiPoint3 NormalToEulerAngles(const RE::NiPoint3& a_normal, float a_yawRad);
     };

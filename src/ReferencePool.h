@@ -21,6 +21,9 @@ namespace YngolsWake
         // Advances Stage 2 deletions. Must be called on the main thread.
         void TickCleanup();
 
+        // Per-frame 3D sync and smooth scale-in to eliminate harsh pop-in. Must be called on the main thread.
+        void UpdateFadeIns(float a_delta);
+
         // Drops tracking state on save load / new game without touching stale refs.
         void ResetTracking();
 
@@ -40,6 +43,14 @@ namespace YngolsWake
             std::chrono::steady_clock::time_point spawnedAt;
         };
 
+        struct FadeInEntry
+        {
+            RE::ObjectRefHandle handle;
+            float targetScale = 1.0f;
+            float elapsed = 0.0f;
+            float duration = 0.45f;
+        };
+
         struct PendingDelete
         {
             RE::ObjectRefHandle handle;
@@ -48,6 +59,7 @@ namespace YngolsWake
 
         std::unordered_set<RE::FormID> _liveIds;
         std::vector<PendingSync> _pendingSync;
+        std::vector<FadeInEntry> _fadeIns;
         std::vector<PendingDelete> _pendingDelete;
     };
 }

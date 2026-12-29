@@ -45,15 +45,15 @@ namespace YngolsWake
         // [Flora]
         enableFlora = getBool("Flora", "bEnableFlora", enableFlora);
         floraTileSize = std::clamp(getFloat("Flora", "fFloraTileSize", floraTileSize), 256.0f, 2048.0f);
-        maxFloraPerTile = std::clamp(getInt("Flora", "iMaxFloraPerTile", maxFloraPerTile), 0, 24);
+        maxFloraPerTile = std::clamp(getInt("Flora", "iMaxFloraPerTile", maxFloraPerTile), 0, 48);
         floraDensity = std::clamp(getFloat("Flora", "fFloraDensity", floraDensity), 0.0f, 3.0f);
-        maxActiveFlora = std::clamp(getInt("Flora", "iMaxActiveFlora", maxActiveFlora), 0, 400);
+        maxActiveFlora = std::clamp(getInt("Flora", "iMaxActiveFlora", maxActiveFlora), 0, 6000);
 
         // [Clutter]
         enableClutter = getBool("Clutter", "bEnableClutter", enableClutter);
-        maxClutterPerTile = std::clamp(getInt("Clutter", "iMaxClutterPerTile", maxClutterPerTile), 0, 12);
+        maxClutterPerTile = std::clamp(getInt("Clutter", "iMaxClutterPerTile", maxClutterPerTile), 0, 24);
         clutterDensity = std::clamp(getFloat("Clutter", "fClutterDensity", clutterDensity), 0.0f, 3.0f);
-        maxActiveClutter = std::clamp(getInt("Clutter", "iMaxActiveClutter", maxActiveClutter), 0, 200);
+        maxActiveClutter = std::clamp(getInt("Clutter", "iMaxActiveClutter", maxActiveClutter), 0, 1500);
 
         // [Wrecks]
         enableWrecks = getBool("Wrecks", "bEnableWrecks", enableWrecks);
@@ -66,7 +66,7 @@ namespace YngolsWake
         // [Fish]
         enableFishSchools = getBool("Fish", "bEnableFishSchools", enableFishSchools);
         catchableFish = getBool("Fish", "bCatchableFish", catchableFish);
-        maxSchools = std::clamp(getInt("Fish", "iMaxSchools", maxSchools), 0, 16);
+        maxSchools = std::clamp(getInt("Fish", "iMaxSchools", maxSchools), 0, 32);
         fishPerSchoolMin = std::clamp(getInt("Fish", "iFishPerSchoolMin", fishPerSchoolMin), 2, 30);
         fishPerSchoolMax = std::clamp(getInt("Fish", "iFishPerSchoolMax", fishPerSchoolMax), fishPerSchoolMin, 40);
         fishSpawnRadius = std::clamp(getFloat("Fish", "fFishSpawnRadius", fishSpawnRadius), 600.0f, 5000.0f);

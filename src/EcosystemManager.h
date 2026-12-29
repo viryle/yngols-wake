@@ -44,11 +44,23 @@ namespace YngolsWake
             }
         };
 
+        struct KelpStalk
+        {
+            RE::ObjectRefHandle handle;
+            RE::NiPoint3 pos{ 0.0f, 0.0f, 0.0f };
+            float height = 220.0f;
+            float baseYaw = 0.0f;
+            float phase = 0.0f;
+            float bendX = 0.0f;
+            float bendY = 0.0f;
+        };
+
         struct ActiveTile
         {
             RE::NiPoint3 center{ 0.0f, 0.0f, 0.0f };
             std::vector<RE::ObjectRefHandle> floraRefs;
             std::vector<RE::ObjectRefHandle> clutterRefs;
+            std::vector<KelpStalk> kelpStalks;
         };
 
         struct ActiveWreck
@@ -59,10 +71,11 @@ namespace YngolsWake
         };
 
         void RunEcosystemTick();
+        void UpdateKelpSway(float a_delta, RE::PlayerCharacter* a_player);
         void UpdateFloraAndClutterTiles(RE::PlayerCharacter* a_player, RE::TESObjectCELL* a_cell, std::uint32_t a_worldId);
         void UpdateWreckTiles(RE::PlayerCharacter* a_player, RE::TESObjectCELL* a_cell, std::uint32_t a_worldId);
         void PopulateFloraTile(const TileKey& a_key, ActiveTile& a_tile, RE::TESObjectCELL* a_cell);
-        void PopulateWreckTile(const TileKey& a_key, ActiveWreck& a_wreck, RE::TESObjectCELL* a_cell);
+        void PopulateWreckTile(const TileKey& a_key, ActiveWreck& a_wreck, RE::TESObjectCELL* a_cell, const RE::NiPoint3& a_playerPos, float a_minPlayerDist);
         void DespawnAll();
 
         std::unordered_map<TileKey, ActiveTile, TileKeyHash> _floraTiles;
@@ -73,6 +86,7 @@ namespace YngolsWake
         std::size_t _activeClutterCount = 0;
         std::uint32_t _lastWorldId = 0;
         float _tickAccumulator = 0.0f;
+        float _swayTime = 0.0f;
         std::atomic<bool> _tickScheduled{ false };
         bool _initialized = false;
     };

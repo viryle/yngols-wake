@@ -52,15 +52,18 @@ namespace YngolsWake
         case AssetCategory::PlantDeep:      return "PlantDeep";
         case AssetCategory::PlantSea:       return "PlantSea";
         case AssetCategory::PlantCave:      return "PlantCave";
-        case AssetCategory::ClutterRock:    return "ClutterRock";
-        case AssetCategory::ClutterDebris:  return "ClutterDebris";
-        case AssetCategory::ClutterGlowing: return "ClutterGlowing";
-        case AssetCategory::WreckBoat:      return "WreckBoat";
+        case AssetCategory::PlantKelp:      return "PlantKelp";
+        case AssetCategory::ClutterRock:     return "ClutterRock";
+        case AssetCategory::ClutterDebris:   return "ClutterDebris";
+        case AssetCategory::ClutterGlowing:  return "ClutterGlowing";
+        case AssetCategory::HarvestClam:     return "HarvestClam";
+        case AssetCategory::HarvestBarnacle: return "HarvestBarnacle";
+        case AssetCategory::WreckBoat:       return "WreckBoat";
         case AssetCategory::WreckBarrel:    return "WreckBarrel";
         case AssetCategory::WreckCrate:     return "WreckCrate";
-        case AssetCategory::WreckChest:     return "WreckChest";
-        case AssetCategory::WreckSatchel:   return "WreckSatchel";
-        case AssetCategory::FishCold:       return "FishCold";
+        case AssetCategory::WreckChest:      return "WreckChest";
+        case AssetCategory::WreckSatchel:    return "WreckSatchel";
+        case AssetCategory::FishCold:        return "FishCold";
         case AssetCategory::FishFreshwater: return "FishFreshwater";
         case AssetCategory::FishCave:       return "FishCave";
         default:                            return "Unknown";
@@ -150,9 +153,13 @@ namespace YngolsWake
             const auto& pool = _pools[i];
             logger::info("  {:16s}: {} forms", CategoryName(cat), pool.size());
             if (logDetails) {
-                const std::size_t previewCount = std::min<std::size_t>(pool.size(), 4);
+                const std::size_t previewCount = std::min<std::size_t>(pool.size(), 24);
                 for (std::size_t j = 0; j < previewCount; ++j) {
-                    logger::info("      [0x{:08X}] {}", pool[j].form->GetFormID(), pool[j].modelPath);
+                    logger::info("      [0x{:08X}] {} (minZ={:.0f}, h={:.0f})",
+                        pool[j].form->GetFormID(),
+                        pool[j].modelPath,
+                        pool[j].boundMinZ,
+                        pool[j].boundHeight);
                 }
             }
         }
@@ -221,6 +228,7 @@ namespace YngolsWake
         addRule(AssetCategory::PlantDeep, { "STAT", "FLOR" }, { "kelp", "seaweed", "waterplant", "plants\\nordicbarnacle", "landscape\\plants\\swordfern", "landscape\\plants\\fern" }, { "basket", "pot", "planter", "vine", "wall", "quest", "giant", "epic", "sun", "flame", "creationclub", "dead", "snow", "burnt", "lod" }, 0.50f, 0.85f, -5.0f, 155.0f, 16);
         addRule(AssetCategory::PlantSea, { "STAT", "FLOR" }, { "kelp", "seaweed", "waterplant", "plants\\nordicbarnacle", "coral", "landscape\\plants\\swordfern" }, { "basket", "pot", "planter", "vine", "wall", "quest", "creationclub", "lod" }, 0.55f, 0.90f, -5.0f, 165.0f, 16);
         addRule(AssetCategory::PlantCave, { "STAT", "FLOR" }, { "glowingmushroom", "blackreachtinymushroom", "plants\\nordicbarnacle", "caveworm" }, { "giant", "epic", "sun", "flame", "large", "lg", "pot", "planter", "lod" }, 0.50f, 0.85f, -4.0f, 130.0f, 14);
+        addRule(AssetCategory::PlantKelp, { "STAT", "TREE", "FLOR" }, { "kelp", "seaweed", "waterplant" }, { "basket", "pot", "planter", "wall", "quest", "lod", "creationclub", "plaque" }, 1.25f, 1.85f, -10.0f, 650.0f, 12);
 
         addRule(AssetCategory::ClutterRock, { "STAT" }, { "rockpiles", "caverockpiles", "caveirockpiles", "riverrock", "rocksmall" }, { "cliff", "rockpilel", "rockpilem", "huge", "large", "mountain", "wall", "snow", "lod" }, 0.30f, 0.60f, -10.0f, 160.0f, 12);
         addRule(AssetCategory::ClutterDebris, { "STAT" }, { "driftwood", "shipplank", "treepineforestlog", "fallenlog", "clam" }, { "firewood", "huge", "large", "snow", "burnt", "lod" }, 0.45f, 0.80f, -5.0f, 190.0f, 14);
@@ -427,6 +435,9 @@ namespace YngolsWake
         std::array<bool, static_cast<std::size_t>(AssetCategory::Count)> hasExplicit{};
         for (const auto& [cat, spec] : _explicitSpecs) {
             if (auto* bo = LookupBoundObject(spec)) {
+                if (auto* stat = bo->As<RE::TESObjectSTAT>()) {
+                    stat->formFlags |= RE::TESObjectSTAT::RecordFlags::kNeverFades;
+                }
                 AssetEntry entry;
                 entry.form = bo;
                 if (auto* model = bo->As<RE::TESModel>(); model && model->GetModel()) {
@@ -475,8 +486,16 @@ namespace YngolsWake
                 if (!HasFormType(rule.formTypes, typeTag)) {
                     continue;
                 }
-                if (rule.maxBoundSize > 0.0f && (maxExtent < 1.0f || maxExtent > rule.maxBoundSize)) {
+                // Reject directional-material (snow/ash-coated) statics across ALL underwater categories
+                if (auto* st = bo->As<RE::TESObjectSTAT>();
+                    st && (st->data.materialObj != nullptr || st->data.flags.any(RE::TESObjectSTATData::Flag::kConsideredSnow))) {
                     continue;
+                }
+                if (rule.maxBoundSize > 0.0f) {
+                    const bool allowZeroBound = (rule.category == AssetCategory::WreckBoat);
+                    if ((!allowZeroBound && maxExtent < 1.0f) || maxExtent > rule.maxBoundSize) {
+                        continue;
+                    }
                 }
                 if (!MatchesAny(lowerModel, rule.include)) {
                     continue;
@@ -485,12 +504,24 @@ namespace YngolsWake
                     continue;
                 }
 
-                // Avoid duplicates in the same pool
-                const bool dup = std::any_of(pool.begin(), pool.end(), [&](const AssetEntry& e) {
+                // Avoid duplicate forms AND avoid letting 14 texture variants of one NIF crowd out variety
+                const bool dupForm = std::any_of(pool.begin(), pool.end(), [&](const AssetEntry& e) {
                     return e.form == bo;
                 });
-                if (dup) {
+                if (dupForm) {
                     continue;
+                }
+                const auto sameModelCount = std::count_if(pool.begin(), pool.end(), [&](const AssetEntry& e) {
+                    return ToLower(e.modelPath) == lowerModel;
+                });
+                if (sameModelCount >= 2) {
+                    continue;
+                }
+
+                if (auto* stat = bo->As<RE::TESObjectSTAT>()) {
+                    // Prevent Skyrim's BSFadeNode distance culling from snapping alpha-tested kelp/plants/fish
+                    // in/out right at the edge of underwater fog; let depth fog blend them smoothly instead.
+                    stat->formFlags |= RE::TESObjectSTAT::RecordFlags::kNeverFades;
                 }
 
                 AssetEntry entry;
@@ -499,6 +530,7 @@ namespace YngolsWake
                 entry.minScale = rule.minScale;
                 entry.maxScale = rule.maxScale;
                 entry.zOffset = rule.zOffset;
+                entry.boundMinZ = static_cast<float>(bo->boundData.boundMin.z);
                 entry.boundHeight = std::max(bz, 40.0f);
                 pool.push_back(std::move(entry));
             }
@@ -526,6 +558,26 @@ namespace YngolsWake
         }
         for (auto* cont : dh->GetFormArray<RE::TESObjectCONT>()) {
             if (cont) {
+                // Only use empty, generically-named base containers (never "Invisible Chest", "Wylandriah's Satchel", etc.)
+                if (cont->numContainerObjects > 0) {
+                    continue;
+                }
+                const char* rawName = cont->GetFullName();
+                if (!rawName || rawName[0] == '\0') {
+                    continue;
+                }
+                const std::string lowerName = ToLower(rawName);
+                const bool genericName =
+                    lowerName == "chest" ||
+                    lowerName == "satchel" ||
+                    lowerName == "knapsack" ||
+                    lowerName == "strongbox" ||
+                    lowerName == "barrel" ||
+                    lowerName == "crate" ||
+                    lowerName == "small crate";
+                if (!genericName) {
+                    continue;
+                }
                 tryAddForm(cont, "CONT", cont->GetModel());
             }
         }
@@ -545,6 +597,7 @@ namespace YngolsWake
         fallbackIfEmpty(AssetCategory::PlantSea, AssetCategory::PlantDeep);
         fallbackIfEmpty(AssetCategory::PlantDeep, AssetCategory::PlantShallow);
         fallbackIfEmpty(AssetCategory::PlantCave, AssetCategory::PlantDeep);
+        fallbackIfEmpty(AssetCategory::PlantKelp, AssetCategory::PlantDeep);
         fallbackIfEmpty(AssetCategory::FishCold, AssetCategory::FishFreshwater);
         fallbackIfEmpty(AssetCategory::FishCave, AssetCategory::FishFreshwater);
         fallbackIfEmpty(AssetCategory::FishFreshwater, AssetCategory::FishCold);

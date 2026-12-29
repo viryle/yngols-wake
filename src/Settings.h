@@ -7,40 +7,40 @@ namespace YngolsWake
         // [General]
         bool enabled = true;
         bool logDiscovery = true;
-        float updateIntervalSec = 0.35f;
-        float spawnRadius = 2200.0f;
-        float despawnRadius = 3000.0f;
-        float minWaterDepth = 110.0f;
+        float updateIntervalSec = 0.12f;
+        float spawnRadius = 3200.0f;
+        float despawnRadius = 3700.0f;
+        float minWaterDepth = 75.0f;
 
         // [Flora]
         bool enableFlora = true;
-        float floraTileSize = 420.0f;
-        int maxFloraPerTile = 14;
+        float floraTileSize = 520.0f;
+        int maxFloraPerTile = 12;
         float floraDensity = 1.0f;
-        int maxActiveFlora = 360;
+        int maxActiveFlora = 2600;
 
         // [Clutter]
         bool enableClutter = true;
-        int maxClutterPerTile = 5;
+        int maxClutterPerTile = 4;
         float clutterDensity = 1.0f;
-        int maxActiveClutter = 120;
+        int maxActiveClutter = 600;
 
         // [Wrecks]
         bool enableWrecks = true;
-        float wreckTileSize = 2400.0f;
-        float wreckChance = 0.28f;
-        float wreckMinDepth = 420.0f;
-        int maxActiveWrecks = 6;
+        float wreckTileSize = 2000.0f;
+        float wreckChance = 0.38f;
+        float wreckMinDepth = 165.0f;
+        int maxActiveWrecks = 10;
         float lootRespawnDays = 10.0f;
 
         // [Fish]
         bool enableFishSchools = true;
-        bool catchableFish = true;
-        int maxSchools = 5;
-        int fishPerSchoolMin = 6;
-        int fishPerSchoolMax = 12;
-        float fishSpawnRadius = 2200.0f;
-        float fishDespawnRadius = 3200.0f;
+        bool catchableFish = false;
+        int maxSchools = 16;
+        int fishPerSchoolMin = 8;
+        int fishPerSchoolMax = 16;
+        float fishSpawnRadius = 2300.0f;
+        float fishDespawnRadius = 3000.0f;
         float fishScatterRadius = 200.0f;
         float fishSwimSpeed = 130.0f;
         float fishYawOffsetDeg = 0.0f;

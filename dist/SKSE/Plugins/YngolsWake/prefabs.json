@@ -2,41 +2,59 @@
   "prefabs": [
     {
       "name": "SunkenRowboat",
-      "biomes": ["SeaOfGhosts", "TemperateLake", "Generic"],
-      "min_depth": 420.0,
-      "max_slope_deg": 24.0,
+      "biomes": ["SeaOfGhosts", "TemperateLake", "River"],
+      "min_depth": 180.0,
+      "max_slope_deg": 28.0,
       "pieces": [
         { "category": "WreckBoat",    "offset": [0.0, 0.0, 0.0],     "rotation_deg": [6.0, -10.0, 0.0],  "scale": 0.90, "is_loot_container": false, "snap_to_seabed": true },
         { "category": "WreckBarrel",  "offset": [95.0, 40.0, 0.0],   "rotation_deg": [72.0, 15.0, 25.0], "scale": 0.90, "is_loot_container": false, "snap_to_seabed": true },
         { "category": "WreckCrate",   "offset": [-80.0, 55.0, 0.0],  "rotation_deg": [12.0, 8.0, 40.0],  "scale": 0.85, "is_loot_container": false, "snap_to_seabed": true },
         { "category": "WreckSatchel", "offset": [35.0, -50.0, 2.0],  "rotation_deg": [0.0, 0.0, 15.0],   "scale": 0.95, "is_loot_container": true,  "snap_to_seabed": true },
-        { "category": "PlantDeep",    "offset": [-60.0, -45.0, 0.0], "rotation_deg": [0.0, 0.0, 0.0],    "scale": 0.70, "is_loot_container": false, "snap_to_seabed": true },
-        { "category": "PlantDeep",    "offset": [75.0, -20.0, 0.0],  "rotation_deg": [0.0, 0.0, 90.0],   "scale": 0.65, "is_loot_container": false, "snap_to_seabed": true }
+        { "category": "PlantKelp",       "offset": [-60.0, -45.0, 0.0], "rotation_deg": [0.0, 0.0, 0.0],    "scale": 1.35, "is_loot_container": false, "snap_to_seabed": true },
+        { "category": "PlantDeep",       "offset": [75.0, -20.0, 0.0],  "rotation_deg": [0.0, 0.0, 90.0],   "scale": 0.80, "is_loot_container": false, "snap_to_seabed": true },
+        { "category": "HarvestBarnacle", "offset": [30.0, 22.0, 14.0],  "rotation_deg": [15.0, -10.0, 40.0],"scale": 0.85, "is_loot_container": false, "snap_to_seabed": false },
+        { "category": "HarvestBarnacle", "offset": [-35.0, -18.0, 12.0],"rotation_deg": [-10.0, 18.0, 160.0],"scale": 0.80, "is_loot_container": false, "snap_to_seabed": false }
       ]
     },
     {
       "name": "LostMerchantCargo",
-      "biomes": ["SeaOfGhosts", "TemperateLake", "Generic"],
-      "min_depth": 380.0,
-      "max_slope_deg": 26.0,
+      "biomes": ["SeaOfGhosts", "TemperateLake", "River"],
+      "min_depth": 165.0,
+      "max_slope_deg": 28.0,
       "pieces": [
         { "category": "WreckChest",    "offset": [0.0, 0.0, 0.0],     "rotation_deg": [0.0, 6.0, 0.0],    "scale": 0.90, "is_loot_container": true,  "snap_to_seabed": true },
         { "category": "WreckBarrel",   "offset": [70.0, 30.0, 0.0],   "rotation_deg": [82.0, 0.0, 50.0],  "scale": 0.90, "is_loot_container": false, "snap_to_seabed": true },
         { "category": "WreckBarrel",   "offset": [-65.0, -25.0, 0.0], "rotation_deg": [10.0, 12.0, 110.0],"scale": 0.90, "is_loot_container": false, "snap_to_seabed": true },
         { "category": "WreckCrate",    "offset": [20.0, -75.0, 0.0],  "rotation_deg": [6.0, -10.0, 20.0], "scale": 0.85, "is_loot_container": false, "snap_to_seabed": true },
-        { "category": "ClutterDebris", "offset": [-50.0, 65.0, 0.0],  "rotation_deg": [0.0, 0.0, 35.0],   "scale": 0.65, "is_loot_container": false, "snap_to_seabed": true }
+        { "category": "ClutterDebris",   "offset": [-50.0, 65.0, 0.0],  "rotation_deg": [0.0, 0.0, 35.0],   "scale": 0.65, "is_loot_container": false, "snap_to_seabed": true },
+        { "category": "HarvestBarnacle", "offset": [22.0, 15.0, 18.0],  "rotation_deg": [12.0, -8.0, 75.0], "scale": 0.80, "is_loot_container": false, "snap_to_seabed": false }
       ]
     },
     {
-      "name": "SubterraneanCache",
-      "biomes": ["Subterranean"],
-      "min_depth": 220.0,
+      "name": "LostFishermanGear",
+      "biomes": ["River", "TemperateLake", "SeaOfGhosts"],
+      "min_depth": 165.0,
       "max_slope_deg": 28.0,
       "pieces": [
-        { "category": "WreckSatchel",   "offset": [0.0, 0.0, 2.0],    "rotation_deg": [0.0, 0.0, 0.0],   "scale": 0.95, "is_loot_container": true,  "snap_to_seabed": true },
-        { "category": "ClutterGlowing", "offset": [45.0, 30.0, 0.0],  "rotation_deg": [0.0, 0.0, 45.0],  "scale": 0.65, "is_loot_container": false, "snap_to_seabed": true },
-        { "category": "ClutterGlowing", "offset": [-40.0, -25.0, 0.0],"rotation_deg": [0.0, 0.0, 160.0], "scale": 0.60, "is_loot_container": false, "snap_to_seabed": true },
-        { "category": "PlantCave",      "offset": [-30.0, 50.0, 0.0], "rotation_deg": [0.0, 0.0, 80.0],  "scale": 0.70, "is_loot_container": false, "snap_to_seabed": true }
+        { "category": "WreckBoat",       "offset": [0.0, 0.0, 0.0],     "rotation_deg": [-12.0, 18.0, 0.0],  "scale": 0.85, "is_loot_container": false, "snap_to_seabed": true },
+        { "category": "WreckBarrel",     "offset": [85.0, -35.0, 0.0],  "rotation_deg": [78.0, 10.0, 60.0],  "scale": 0.88, "is_loot_container": false, "snap_to_seabed": true },
+        { "category": "WreckCrate",      "offset": [-55.0, 45.0, 0.0],  "rotation_deg": [15.0, -12.0, 30.0], "scale": 0.85, "is_loot_container": false, "snap_to_seabed": true },
+        { "category": "WreckSatchel",    "offset": [45.0, 30.0, 2.0],   "rotation_deg": [0.0, 0.0, 120.0],   "scale": 0.95, "is_loot_container": true,  "snap_to_seabed": true },
+        { "category": "HarvestBarnacle", "offset": [-20.0, -18.0, 14.0],"rotation_deg": [10.0, 12.0, 85.0],  "scale": 0.80, "is_loot_container": false, "snap_to_seabed": false },
+        { "category": "PlantKelp",       "offset": [95.0, 55.0, 0.0],   "rotation_deg": [0.0, 0.0, 45.0],    "scale": 1.25, "is_loot_container": false, "snap_to_seabed": true }
+      ]
+    },
+    {
+      "name": "SmugglerCache",
+      "biomes": ["River", "TemperateLake", "SeaOfGhosts"],
+      "min_depth": 155.0,
+      "max_slope_deg": 28.0,
+      "pieces": [
+        { "category": "WreckSatchel",    "offset": [0.0, 0.0, 2.0],     "rotation_deg": [0.0, 0.0, 25.0],    "scale": 1.00, "is_loot_container": true,  "snap_to_seabed": true },
+        { "category": "WreckCrate",      "offset": [-52.0, 25.0, 0.0],  "rotation_deg": [14.0, -8.0, 70.0],  "scale": 0.85, "is_loot_container": false, "snap_to_seabed": true },
+        { "category": "WreckBarrel",     "offset": [55.0, -20.0, 0.0],  "rotation_deg": [84.0, 6.0, 140.0],  "scale": 0.88, "is_loot_container": false, "snap_to_seabed": true },
+        { "category": "HarvestBarnacle", "offset": [-48.0, 22.0, 18.0], "rotation_deg": [10.0, -10.0, 45.0], "scale": 0.75, "is_loot_container": false, "snap_to_seabed": false },
+        { "category": "PlantDeep",       "offset": [35.0, 48.0, 0.0],   "rotation_deg": [0.0, 0.0, 110.0],   "scale": 0.95, "is_loot_container": false, "snap_to_seabed": true }
       ]
     }
   ]
