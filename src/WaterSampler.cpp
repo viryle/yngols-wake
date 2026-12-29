@@ -69,18 +69,41 @@ namespace YngolsWake
             return result;
         }
 
-        // Fast exterior pre-check via landscape heightfield
-        float landZ = 0.0f;
-        bool hasLandZ = false;
+        // For exterior cells, use Skyrim's exact terrain heightfield directly (100% grounded, zero false hits on docks/water volumes)
         if (!cell->IsInteriorCell() && tes) {
-            hasLandZ = tes->GetLandHeight(a_xyPos, landZ);
-            // If terrain is clearly above water, no need to fire a Havok ray
-            if (hasLandZ && landZ >= waterZ - 20.0f) {
+            float landZ = 0.0f;
+            if (!tes->GetLandHeight(a_xyPos, landZ) || landZ >= waterZ - 20.0f) {
                 return result;
             }
+
+            // Compute analytical seabed slope normal from 2 nearby terrain samples
+            RE::NiPoint3 normal{ 0.0f, 0.0f, 1.0f };
+            float zX = landZ;
+            float zY = landZ;
+            constexpr float eps = 24.0f;
+            if (tes->GetLandHeight({ a_xyPos.x + eps, a_xyPos.y, landZ }, zX) &&
+                tes->GetLandHeight({ a_xyPos.x, a_xyPos.y + eps, landZ }, zY)) {
+                const float dzdx = (zX - landZ) / eps;
+                const float dzdy = (zY - landZ) / eps;
+                normal = { -dzdx, -dzdy, 1.0f };
+                const float len = std::sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
+                if (len > 0.001f) {
+                    normal.x /= len;
+                    normal.y /= len;
+                    normal.z /= len;
+                }
+            }
+
+            result.valid = true;
+            result.waterZ = waterZ;
+            result.seabedZ = landZ;
+            result.depth = waterZ - landZ;
+            result.normal = normal;
+            result.hitViaHavok = false;
+            return result;
         }
 
-        // Exact seabed & normal via Havok downward raycast
+        // For interior cells (caves, Blackreach, dungeons), use Havok downward raycast
         if (auto* bhkWorld = cell->GetbhkWorld()) {
             const float scale = RE::bhkWorld::GetWorldScale();
             const float startZ = waterZ - 12.0f;
@@ -100,9 +123,7 @@ namespace YngolsWake
 
             if (hit) {
                 const float hitZ = startZ + (endZ - startZ) * pick.rayOutput.hitFraction;
-                // Ignore elevated hits (bridges, docks, water volumes, boats) well above exterior terrain
-                const bool plausibleGround = !hasLandZ || (hitZ <= landZ + 80.0f);
-                if (hitZ < waterZ - 20.0f && plausibleGround) {
+                if (hitZ < waterZ - 20.0f) {
                     float n[4]{ 0.0f, 0.0f, 1.0f, 0.0f };
                     _mm_storeu_ps(n, pick.rayOutput.normal.quad);
                     RE::NiPoint3 normal{ n[0], n[1], n[2] };
@@ -114,7 +135,6 @@ namespace YngolsWake
                     } else {
                         normal = { 0.0f, 0.0f, 1.0f };
                     }
-                    // Ensure upward-facing normal
                     if (normal.z < 0.0f) {
                         normal = { -normal.x, -normal.y, -normal.z };
                     }
@@ -128,16 +148,6 @@ namespace YngolsWake
                     return result;
                 }
             }
-        }
-
-        // Fallback to exterior terrain heightfield when Havok collision is not loaded at distance
-        if (hasLandZ && landZ < waterZ - 20.0f) {
-            result.valid = true;
-            result.waterZ = waterZ;
-            result.seabedZ = landZ;
-            result.depth = waterZ - landZ;
-            result.normal = { 0.0f, 0.0f, 1.0f };
-            result.hitViaHavok = false;
         }
 
         return result;

@@ -357,40 +357,23 @@ namespace YngolsWake
                 const float yaw = std::atan2(f.vel.x, f.vel.y) + yawOffsetRad + wiggle;
                 const float pitch = std::clamp(-std::atan2(f.vel.z, std::max(horizSpeed, 1.0f)), -0.45f, 0.45f);
 
-                // Update form data (cheap) + direct NiAVObject transform (zero Havok stall)
+                // Sync visual mesh and activation hitbox cleanly:
+                // - Within 380 units of player: use Update3DPosition(false) so the E-prompt hitbox
+                //   stays 100% locked onto the visible fish (no ghost prompts, no warp broadphase lag).
+                // - Beyond 380 units: lightweight direct NiAVObject transform (zero Havok cost).
                 refPtr->SetPosition(f.pos);
                 refPtr->SetAngle({ pitch, 0.0f, yaw });
 
-                if (auto* node = refPtr->Get3D()) {
+                constexpr float closeSyncSq = 380.0f * 380.0f;
+                if (pDistSq <= closeSyncSq && cfg.catchableFish) {
+                    if (refPtr->Is3DLoaded()) {
+                        refPtr->Update3DPosition(false);
+                    }
+                } else if (auto* node = refPtr->Get3D()) {
                     node->local.translate = f.pos;
                     node->local.rotate.SetEulerAnglesXYZ(pitch, 0.0f, yaw);
                     RE::NiUpdateData updateData{};
                     node->Update(updateData);
-                }
-            }
-        }
-
-        // Round-robin Havok activation hitbox sync for nearby fish (max 2 per frame = zero lag spikes)
-        if (cfg.catchableFish) {
-            constexpr float syncRadiusSq = 480.0f * 480.0f;
-            std::vector<RE::TESObjectREFR*> nearbyRefs;
-            nearbyRefs.reserve(24);
-            for (const auto& school : _schools) {
-                for (const auto& f : school.fish) {
-                    const RE::NiPoint3 d{ f.pos.x - playerCenter.x, f.pos.y - playerCenter.y, f.pos.z - playerCenter.z };
-                    if (LengthSq(d) <= syncRadiusSq) {
-                        if (auto refPtr = f.handle.get(); refPtr && !refPtr->IsDisabled() && refPtr->Is3DLoaded()) {
-                            nearbyRefs.push_back(refPtr.get());
-                        }
-                    }
-                }
-            }
-
-            if (!nearbyRefs.empty()) {
-                const std::size_t budget = std::min<std::size_t>(2, nearbyRefs.size());
-                for (std::size_t k = 0; k < budget; ++k) {
-                    const std::size_t idx = (_havokSyncCursor++) % nearbyRefs.size();
-                    nearbyRefs[idx]->MoveHavok(false);
                 }
             }
         }

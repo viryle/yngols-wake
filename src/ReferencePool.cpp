@@ -19,39 +19,62 @@ namespace YngolsWake
             return {};
         }
 
+        auto* dh = RE::TESDataHandler::GetSingleton();
         auto* player = RE::PlayerCharacter::GetSingleton();
-        if (!player) {
+        if (!dh || !player) {
             return {};
         }
 
-        // PlaceObjectAtMe with forcePersist = false creates clean non-persistent dynamic refs with zero save bloat.
-        auto refPtr = player->PlaceObjectAtMe(a_base, false);
-        if (!refPtr) {
+        RE::TESObjectCELL* targetCell = player->GetParentCell();
+        RE::TESWorldSpace* targetWS = nullptr;
+        if (targetCell && !targetCell->IsInteriorCell()) {
+            targetWS = player->GetWorldspace();
+            if (auto* tes = RE::TES::GetSingleton()) {
+                if (auto* posCell = tes->GetCell(a_position)) {
+                    targetCell = posCell;
+                }
+            }
+        }
+        if (!targetCell) {
             return {};
         }
 
-        auto* ref = refPtr.get();
-        ref->SetPosition(a_position);
-        ref->SetAngle(a_rotationRad);
+        // Spawn directly at the target seabed/underwater coordinates inside the exact target cell
+        // (never at the player's position in mid-air!)
+        auto handle = dh->CreateReferenceAtLocation(
+            a_base,
+            a_position,
+            a_rotationRad,
+            targetCell,
+            targetWS,
+            nullptr,
+            nullptr,
+            {},
+            false,
+            true);
 
-        const float clampedScale = std::clamp(a_scale, 0.25f, 3.0f);
-        ref->SetScale(clampedScale);
-        if (auto* node = ref->Get3D()) {
-            node->local.scale = clampedScale;
+        if (!handle) {
+            return {};
         }
 
-        if (a_blockActivation) {
-            ref->SetActivationBlocked(true);
+        if (auto refPtr = handle.get()) {
+            auto* ref = refPtr.get();
+            const float clampedScale = std::clamp(a_scale, 0.25f, 3.0f);
+            ref->SetScale(clampedScale);
+
+            if (a_blockActivation) {
+                ref->SetActivationBlocked(true);
+            }
+
+            if (ref->Is3DLoaded()) {
+                if (auto* node = ref->Get3D()) {
+                    node->local.scale = clampedScale;
+                }
+                ref->Update3DPosition(true);
+            }
         }
 
-        // Immediately sync loaded 3D and Havok collision to the seabed position
-        // so PlaceObjectAtMe never leaves the mesh floating at the player's position.
-        if (ref->Is3DLoaded()) {
-            ref->Update3DPosition(true);
-            ref->MoveHavok(false);
-        }
-
-        return ref->GetHandle();
+        return handle;
     }
 
     void ReferencePool::QueueDespawn(RE::ObjectRefHandle a_handle)
