@@ -486,11 +486,6 @@ namespace YngolsWake
         const auto caught = bestSchool->fish[bestIndex];
         if (caught.catchReward) {
             player->AddObjectToContainer(caught.catchReward, nullptr, 1, nullptr);
-            const char* itemName = caught.catchReward->GetName();
-            if (itemName && itemName[0] != '\0') {
-                const std::string msg = std::format("Caught {}", itemName);
-                RE::DebugNotification(msg.c_str());
-            }
         }
 
         ReferencePool::GetSingleton().QueueDespawn(caught.handle);
